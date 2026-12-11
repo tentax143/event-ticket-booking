@@ -89,3 +89,30 @@ def test_a_well_formed_code_is_accepted_trimmed(
 
     assert response.status_code == 201
     assert response.json()["code"] == stored
+
+
+def assert_rejected(app: FastAPI, response: Response, field: str) -> None:
+    """400 VALIDATION_ERROR naming ``field``, and no event was created (EVT-03)."""
+    assert response.status_code == 400, response.text
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert field in [error["field"] for error in response.json()["errors"]]
+    assert event_count(app) == 0
+
+
+@pytest.mark.parametrize("field", list(VALID_EVENT))
+def test_a_missing_field_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, field: str
+) -> None:
+    """EVT-03: every field is required."""
+    assert_rejected(app, post_event(client, admin_token, **{field: None}), field)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [pytest.param("id", 99, id="client-supplied-id"), pytest.param("featured", True, id="other")],
+)
+def test_an_unknown_field_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, field: str, value: object
+) -> None:
+    """EVT-03: unknown fields, such as a client-supplied id, are an error, never dropped."""
+    assert_rejected(app, post_event(client, admin_token, **{field: value}), field)
