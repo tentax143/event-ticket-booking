@@ -187,3 +187,28 @@ def test_a_started_event_cannot_be_booked(
     assert response.json()["code"] == "EVENT_ALREADY_STARTED"
     assert seats_available(app, event["id"]) == seats
     assert booking_count(app) == 0
+
+
+def test_booking_an_unknown_or_deleted_event_answers_404(
+    client: TestClient, admin_token: str, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """BK-08: no event has the id, whether it never existed or was deleted."""
+    deleted = make_event()
+    client.delete(f"{EVENTS_URL}/{deleted['id']}", headers=auth_header(admin_token))
+
+    for event_id in (999, deleted["id"]):
+        response = book(client, user_token, event_id)
+        assert (response.status_code, response.json()["code"]) == (404, "EVENT_NOT_FOUND")
+
+
+def test_booking_without_a_token_answers_401(
+    app: FastAPI, client: TestClient, make_event: Callable[..., dict]
+) -> None:
+    """BK-08: booking needs a logged-in user; nothing changes."""
+    event = make_event(seats_available=5)
+
+    response = client.post(f"{EVENTS_URL}/{event['id']}/book", json={"tickets": 1})
+
+    assert (response.status_code, response.json()["code"]) == (401, "NOT_AUTHENTICATED")
+    assert seats_available(app, event["id"]) == 5
+    assert booking_count(app) == 0
