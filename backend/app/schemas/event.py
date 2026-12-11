@@ -80,6 +80,8 @@ class EventSearchParams(BaseModel):
     declared before its upper bound.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = None
     venue: str | None = None
     category: Category | None = None
@@ -109,11 +111,14 @@ class EventSearchParams(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def ignore_blank_values(cls, values: object) -> object:
-        """SRCH-06: an empty or all-spaces value means the filter is not used."""
+        """SRCH-06: an empty or all-spaces value means the filter is not used.
+
+        Only known filters are dropped; an unknown parameter is left for ``extra="forbid"``.
+        """
         if isinstance(values, dict):
             return {
                 key: value
                 for key, value in values.items()
-                if not (isinstance(value, str) and not value.strip())
+                if key not in cls.model_fields or not (isinstance(value, str) and not value.strip())
             }
         return values
