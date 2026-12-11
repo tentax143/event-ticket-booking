@@ -1,6 +1,9 @@
 import { useId } from 'react'
 import type { Booking } from '../../api/types'
+import { Button } from '../../components/Button'
+import { useNow } from '../../lib/clock'
 import { formatDateTime, formatMoney } from '../../lib/format'
+import { canCancel } from '../../lib/rules'
 
 const statusStyles = {
   confirmed: 'bg-green-50 text-green-700',
@@ -10,6 +13,7 @@ const statusStyles = {
 /** UI-06: one of the user's bookings: its event, tickets, total and status. */
 export function BookingCard({ booking }: { booking: Booking }) {
   const titleId = useId()
+  const now = useNow()
   return (
     <article
       aria-labelledby={titleId}
@@ -34,6 +38,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
         >
           {booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}
         </span>
+        {canCancel(booking, now) && <Button variant="secondary">Cancel</Button>}
       </div>
     </article>
   )
