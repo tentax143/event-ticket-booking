@@ -313,10 +313,11 @@ The backend is a RESTful **FastAPI** service on a real database (SQLite locally,
 
 ### Delivery
 - **CI (GitHub Actions)** from Slice 0. A PostgreSQL service job is added in Slice 4.
-- **Hosting:**
-  - backend on Render's native Python runtime (no Docker needed) with Neon PostgreSQL
-  - frontend on Vercel, with a rewrite so SPA deep links work
-- **Containers:** Dockerfiles and `docker-compose` are an extra. Docker is not installed on this machine, so they are built and checked only in CI.
+- **Hosting** (changed on 11 Dec 2026 from the original Render + Vercel plan):
+  - one server runs `deploy/docker-compose.prod.yml`: PostgreSQL 16, the API image and an nginx image with the built SPA, published on 127.0.0.1 only (API 8020, frontend 8021)
+  - host nginx serves both on one domain (`/api/` to the API, everything else to the SPA), with TLS from certbot, so no CORS is needed
+  - a self-hosted GitHub Actions runner on the server deploys each push to `main` after CI passes (`.github/workflows/deploy.yml`); it never runs for pull requests
+- **Containers:** Docker is not installed on this machine, so the images are built and smoke-tested in CI (the `docker` job) before any deploy.
 
 ---
 
@@ -378,13 +379,13 @@ event-ticket-booking/
 │   │   ├── components/          # shared UI: Button, Dialog, Toast, …
 │   │   ├── lib/                 # pure functions: canBook, canCancel, formatMoney, formatDate, dayRange
 │   │   └── test/                # setup, MSW handlers, render helpers
-│   ├── vercel.json              # SPA rewrite
+│   ├── Dockerfile, nginx.conf   # production image: vite build served by nginx with the SPA fallback
 │   └── package.json
 ├── scripts/check-trailers.sh    # verifies every commit ends with the co-author trailer
 ├── docs/                        # screenshots/, test-report/
 ├── prompts/                     # raw AI chat exports + INDEX.md (required by the brief)
-├── .github/workflows/ci.yml
-├── docker-compose.yml
+├── .github/workflows/           # ci.yml (tests + image smoke test), deploy.yml (self-hosted deploy)
+├── deploy/                      # docker-compose.prod.yml, .env.production.example, nginx/ site template
 ├── PLAN.md
 └── README.md
 ```
@@ -514,11 +515,11 @@ Every endpoint in the brief is included. `health` and `auth/me` are small additi
 | F3 | Booking flow | UI-04, UI-05 | |
 | F4 | My Bookings | UI-06 | |
 | F5 | Admin UI | UI-07 | |
-| DEP | Deployment (tonight, after F5) | — | • Render start command: `alembic upgrade head && python -m app.cli create-admin && uvicorn …`<br>• `seed-demo` for demo events<br>• Vercel with `VITE_API_URL`, and `CORS_ORIGINS` set to the exact Vercel URL |
+| DEP | Deployment (tonight, after F5) | — | • The API image's entrypoint runs `alembic upgrade head`, then `python -m app.cli create-admin`, then uvicorn<br>• `seed-demo` for demo events<br>• docker-compose on one server behind host nginx, deployed by a self-hosted runner after CI (changed from Render + Vercel on 11 Dec 2026) |
 | DOC | README + submission | — | §9 checklist: README, accounts, screenshots, test report and My AI Usage tonight; `prompts/` and submission on 12 Dec morning. |
 | H | **Hardening (optional, last)** | AUTH-08, AUTH-10, AUTH-11, EVT-04, SRCH-02, UPD-06, DEL-05, BK-11, SEAT-05, SEAT-06, CAN-07, CONC-02, ERR-02; §3.0 precedence tests (including path ids) | Same Red-Green-Refactor loop. Cut whatever is left when time runs out. |
 | F6 | Extra polish (optional) | — | Animations, toasts, more accessibility work, visual finish. |
-| DC | docker-compose (optional) | — | postgres + backend + frontend. A CI job runs `docker compose up --build` and then curls `/api/health`. |
+| DC | docker-compose | — | postgres + backend + frontend (`deploy/docker-compose.prod.yml`). The CI `docker` job runs `docker compose up --build` and then curls `/api/health`. Now part of DEP. |
 
 ### 6.4 Timeline and cut line
 | When | Milestone |
