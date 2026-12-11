@@ -1,17 +1,18 @@
 """Event endpoints."""
 
-from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, status
 
-from app.api.deps import require_admin
+from app.api.deps import AdminDep, SessionDep
+from app.models import Event
+from app.schemas.event import EventCreate, EventResponse
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
 
-@router.post("", dependencies=[Depends(require_admin)])
-def create_event() -> JSONResponse:
-    """Placeholder until EVT-01 (Slice 4): answers 501 so it cannot be mistaken for success."""
-    return JSONResponse(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        content={"code": "NOT_IMPLEMENTED", "detail": "Creating events is not available yet."},
-    )
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=EventResponse)
+def create_event(payload: EventCreate, session: SessionDep, _admin: AdminDep) -> Event:
+    """EVT-01: an admin creates an event."""
+    event = Event(**payload.model_dump())
+    session.add(event)
+    session.commit()
+    return event
