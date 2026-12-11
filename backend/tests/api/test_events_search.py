@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.support import EVENTS_URL, FixedClock, auth_header, iso
@@ -42,3 +43,30 @@ def test_a_search_without_filters_returns_the_upcoming_list(
     clock.advance(timedelta(hours=1))
 
     assert search(client, user_token) == [sooner, later]
+
+
+def codes(events: list[dict]) -> list[str]:
+    """The codes of ``events``, in order."""
+    return [event["code"] for event in events]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        pytest.param("name=%20%20rOcK%20", ["ROCK-1", "HARD-1"], id="name"),
+        pytest.param("venue=%20aReNa%20", ["ROCK-1"], id="venue"),
+    ],
+)
+def test_name_and_venue_match_trimmed_case_insensitive_substrings(
+    client: TestClient,
+    user_token: str,
+    make_event: Callable[..., dict],
+    query: str,
+    expected: list[str],
+) -> None:
+    """SRCH-01: "  rOcK " finds "Rock Night" and "Hard ROCK Live" (ASCII test data, PLAN §3.5)."""
+    make_event(code="ROCK-1", name="Rock Night", venue="City Arena")
+    make_event(code="JAZZ-1", name="Jazz Evening", venue="Rock Garden")
+    make_event(code="HARD-1", name="Hard ROCK Live", venue="Blue Hall")
+
+    assert codes(search(client, user_token, query)) == expected
