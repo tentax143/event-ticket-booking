@@ -1,0 +1,9 @@
+# The build needs the sources and the lock file, never local installs, builds or secrets.
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+Dockerfile
+.dockerignore
