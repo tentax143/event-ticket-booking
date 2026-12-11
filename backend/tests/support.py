@@ -4,6 +4,8 @@ Requests go through the public HTTP API; ``user_rows`` reads the database direct
 check side-effects the API does not expose (such as the stored password hash).
 """
 
+from datetime import UTC, datetime, timedelta
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
@@ -13,6 +15,31 @@ from sqlalchemy import text
 # Argon2id at its minimum cost: still a real salted argon2 hash (AUTH-05 checks it), about 1000x
 # faster than the production parameters, which would add ~80 ms to every register + login.
 FAST_PASSWORD_HASHER = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),))
+
+# The domain "now" of every test (PLAN §3.0): earlier than VALID_EVENT's start, so it is upcoming.
+NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+
+class FixedClock:
+    """A Clock that stands still until a test moves it (PLAN §6.1: no test sleeps)."""
+
+    def __init__(self, now: datetime) -> None:
+        self._now = now
+
+    def now(self) -> datetime:
+        return self._now
+
+    def set(self, now: datetime) -> None:
+        self._now = now
+
+    def advance(self, delta: timedelta) -> None:
+        self._now += delta
+
+
+def iso(moment: datetime) -> str:
+    """``moment`` as the API writes it: ISO-8601 in UTC with a Z suffix."""
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
 
 ALICE = {"name": "Alice Smith", "email": "alice@example.com", "password": "correct-horse-42"}
 # The account the seed command provisions in tests (ADMIN_EMAIL / ADMIN_PASSWORD).

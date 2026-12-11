@@ -17,7 +17,7 @@ from app.db.base import Base
 from app.main import create_app
 from app.repositories.user_repository import UserRepository
 from app.services.admin_service import AdminService
-from tests.support import ADMIN, FAST_PASSWORD_HASHER, login
+from tests.support import ADMIN, FAST_PASSWORD_HASHER, NOW, FixedClock, login
 
 # Test-only signing key (32+ characters, like the real one must be).
 TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
@@ -30,6 +30,12 @@ def settings(tmp_path: Path) -> Settings:
         f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
     )
     return Settings(database_url=database_url, jwt_secret=TEST_JWT_SECRET)
+
+
+@pytest.fixture
+def clock() -> FixedClock:
+    """The domain clock, fixed at NOW; tests move it to make events start or pass."""
+    return FixedClock(NOW)
 
 
 @pytest.fixture

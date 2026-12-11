@@ -1,11 +1,13 @@
 """Create event: POST /api/events (PLAN §3.3, EVT)."""
 
+from datetime import timedelta
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, VALID_EVENT, auth_header, event_count
+from tests.support import EVENTS_URL, VALID_EVENT, FixedClock, auth_header, event_count, iso
 
 
 def test_an_admin_creates_an_event_and_gets_it_back_with_an_id(
@@ -194,3 +196,25 @@ def test_a_start_time_with_an_offset_is_returned_as_the_same_instant_in_utc(
 
     assert response.status_code == 201
     assert response.json()["starts_at"] == "2027-03-15T14:00:00Z"
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [pytest.param(timedelta(0), id="exactly-now"), pytest.param(-timedelta(minutes=1), id="past")],
+)
+def test_a_start_time_not_after_now_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, clock: FixedClock, offset: timedelta
+) -> None:
+    """EVT-03: a new event must start after the domain "now"; starting exactly now is too late."""
+    response = post_event(client, admin_token, starts_at=iso(clock.now() + offset))
+
+    assert_rejected(app, response, "starts_at")
+
+
+def test_a_start_one_second_after_now_is_accepted(
+    client: TestClient, admin_token: str, clock: FixedClock
+) -> None:
+    """EVT-03: the boundary — one second after "now" is in the future."""
+    response = post_event(client, admin_token, starts_at=iso(clock.now() + timedelta(seconds=1)))
+
+    assert response.status_code == 201
