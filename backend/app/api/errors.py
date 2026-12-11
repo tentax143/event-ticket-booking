@@ -8,7 +8,12 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.services.errors import AuthenticationError, ConflictError, DomainError
+from app.services.errors import (
+    AuthenticationError,
+    ConflictError,
+    DomainError,
+    PermissionDeniedError,
+)
 
 # Pydantic error locations start with where the value came from, e.g. ("body", "email").
 _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
@@ -17,6 +22,7 @@ _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
 # so a new rule only needs a new error class, not a new handler.
 _STATUS_BY_ERROR_KIND: dict[type[DomainError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
+    PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     ConflictError: status.HTTP_409_CONFLICT,
 }
 
