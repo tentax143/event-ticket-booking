@@ -63,6 +63,19 @@ class AdminRequiredError(PermissionDeniedError):
         super().__init__("Only administrators can do this.")
 
 
+class NotFoundError(DomainError):
+    """The resource the request names does not exist."""
+
+
+class EventNotFoundError(NotFoundError):
+    """UPD-05, DEL-03: no event has this id (it never existed or was deleted)."""
+
+    code = "EVENT_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("No event has this id.")
+
+
 class ConflictError(DomainError):
     """The request is valid but conflicts with the current state of a resource."""
 

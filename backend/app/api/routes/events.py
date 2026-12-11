@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep, SessionDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
+from app.services.errors import EventNotFoundError
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -41,6 +42,8 @@ def update_event(
 ) -> Event:
     """UPD-01: replace an event's editable fields."""
     event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError()
     for field, value in payload.model_dump().items():
         setattr(event, field, value)
     session.commit()
@@ -50,6 +53,9 @@ def update_event(
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_event(event_id: int, session: SessionDep, _admin: AdminDep) -> Response:
     """DEL-01: remove an event."""
-    session.delete(session.get(Event, event_id))
+    event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError()
+    session.delete(event)
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
