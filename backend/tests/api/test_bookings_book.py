@@ -1,0 +1,72 @@
+"""Book tickets: POST /api/events/{id}/book (PLAN §3.7, BK)."""
+
+from collections.abc import Callable
+from datetime import timedelta
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from httpx2 import Response
+from sqlalchemy import select
+
+from app.models import Booking
+from tests.support import EVENTS_URL, FixedClock, auth_header, iso, list_events
+
+
+def book(client: TestClient, token: str, event_id: int, tickets: object = 2) -> Response:
+    """POST a booking of ``tickets`` for the event as the holder of ``token``."""
+    return client.post(
+        f"{EVENTS_URL}/{event_id}/book", json={"tickets": tickets}, headers=auth_header(token)
+    )
+
+
+def stored_bookings(app: FastAPI) -> list[dict]:
+    """Every booking row as a dict of its columns, in id order, read through the ORM."""
+    columns = [column.name for column in Booking.__table__.columns]
+    with app.state.session_factory() as session:
+        return [
+            {column: getattr(booking, column) for column in columns}
+            for booking in session.scalars(select(Booking).order_by(Booking.id))
+        ]
+
+
+def test_booking_creates_a_confirmed_booking_and_takes_the_seats(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+) -> None:
+    """BK-01 + BK-09: 201 with the booking record; seats_available drops by exactly n.
+
+    The price is the event's at booking time, the total is price x tickets, the user is the
+    caller, and booked_at is the injected clock's now, never the client's, in UTC with Z.
+    """
+    event = make_event(seats_available=10, ticket_price_paise=150_000)
+    alice_id = client.get("/api/auth/me", headers=auth_header(user_token)).json()["id"]
+    clock.advance(timedelta(minutes=5))
+
+    response = book(client, user_token, event["id"], tickets=3)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert isinstance(body["id"], int)
+    assert body == {
+        "id": body["id"],
+        "event_id": event["id"],
+        "user_id": alice_id,
+        "tickets": 3,
+        "unit_price_paise": 150_000,
+        "total_price_paise": 450_000,
+        "status": "confirmed",
+        "booked_at": "2027-01-01T12:05:00Z",
+        "event": {
+            field: event[field]
+            for field in ("id", "code", "name", "venue", "category", "starts_at")
+        },
+    }
+    assert [e["seats_available"] for e in list_events(client, user_token)] == [7]
+    stored = stored_bookings(app)
+    assert len(stored) == 1
+    assert stored[0] | {"booked_at": iso(stored[0]["booked_at"])} == {
+        key: value for key, value in body.items() if key != "event"
+    }
