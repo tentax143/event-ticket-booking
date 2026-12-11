@@ -1,11 +1,13 @@
 """Delete event: DELETE /api/events/{id} (PLAN §3.6, DEL)."""
 
 from collections.abc import Callable
+from datetime import timedelta
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, auth_header, list_events
+from tests.support import EVENTS_URL, FixedClock, auth_header, event_count, iso, list_events
 
 
 def delete_event(client: TestClient, token: str, event_id: int) -> Response:
@@ -54,3 +56,20 @@ def test_a_deleted_event_is_gone_for_update_and_delete(
 
     assert (update.status_code, update.json()["code"]) == (404, "EVENT_NOT_FOUND")
     assert (second_delete.status_code, second_delete.json()["code"]) == (404, "EVENT_NOT_FOUND")
+
+
+def test_a_started_event_without_bookings_can_still_be_deleted(
+    app: FastAPI,
+    client: TestClient,
+    admin_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+) -> None:
+    """DEL-04: only editing is blocked once an event starts; removing it is not."""
+    event = make_event(starts_at=iso(clock.now() + timedelta(hours=1)))
+    clock.advance(timedelta(hours=2))
+
+    response = delete_event(client, admin_token, event["id"])
+
+    assert response.status_code == 204
+    assert event_count(app) == 0
