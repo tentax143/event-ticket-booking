@@ -1,19 +1,24 @@
 """Account use cases."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
-import jwt
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.security import hash_password, verify_password
+from app.core.security import (
+    InvalidTokenError,
+    create_access_token,
+    hash_password,
+    read_access_token,
+    verify_password,
+)
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
 
 
 class AuthService:
-    """Registration (and, from Slice 2, login). Owns the transaction of each use case."""
+    """Registration, login and token-based identification. Owns each use case's transaction."""
 
     def __init__(self, session: Session, users: UserRepository, settings: Settings) -> None:
         self._session = session
@@ -44,11 +49,10 @@ class AuthService:
         user = self._users.get_by_email(email)
         if user is None or not verify_password(password, user.password_hash):
             raise InvalidCredentialsError()
-        expires_at = datetime.now(UTC) + timedelta(
-            minutes=self._settings.access_token_expire_minutes
-        )
-        token = jwt.encode(
-            {"sub": str(user.id), "exp": expires_at}, self._settings.jwt_secret, algorithm="HS256"
+        token = create_access_token(
+            user.id,
+            self._settings.jwt_secret,
+            timedelta(minutes=self._settings.access_token_expire_minutes),
         )
         return token, user
 
@@ -58,7 +62,7 @@ class AuthService:
         AUTH-09: a malformed, wrongly-signed or expired token raises NotAuthenticatedError.
         """
         try:
-            claims = jwt.decode(token, self._settings.jwt_secret, algorithms=["HS256"])
-        except jwt.InvalidTokenError as exc:
+            user_id = read_access_token(token, self._settings.jwt_secret)
+        except InvalidTokenError as exc:
             raise NotAuthenticatedError() from exc
-        return self._users.get_by_id(int(claims["sub"]))
+        return self._users.get_by_id(user_id)
