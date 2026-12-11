@@ -1,5 +1,8 @@
 """Persistence for bookings. Queries only; business rules live in the services."""
 
+from collections.abc import Sequence
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Booking
@@ -10,6 +13,10 @@ class BookingRepository:
 
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def list_for_user(self, user_id: int) -> Sequence[Booking]:
+        """Every booking the user made."""
+        return self._session.scalars(select(Booking).where(Booking.user_id == user_id)).all()
 
     def add(self, booking: Booking) -> Booking:
         """Stage a new booking and flush so it gets its id."""

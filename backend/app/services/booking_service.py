@@ -1,5 +1,7 @@
 """Booking use cases. Owns the transaction of each one."""
 
+from collections.abc import Sequence
+
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
@@ -24,6 +26,10 @@ class BookingService:
         self._events = events
         self._bookings = bookings
         self._clock = clock
+
+    def list_mine(self, user: User) -> Sequence[Booking]:
+        """MY-01: the caller's bookings and no one else's."""
+        return self._bookings.list_for_user(user.id)
 
     def book(self, event_id: int, user: User, tickets: int) -> Booking:
         """BK-01: take ``tickets`` seats and record a confirmed booking at today's price.
