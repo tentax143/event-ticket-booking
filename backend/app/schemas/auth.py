@@ -2,7 +2,17 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+
+def normalise_email(email: str) -> str:
+    """AUTH-02/AUTH-06: one account per address, whatever its letter case or surrounding spaces.
+
+    Used for both registration and login. EmailStr only lower-cases the domain, so the whole
+    address is lower-cased here.
+    """
+    return email.strip().lower()
+
 
 # AUTH-03: a non-blank name of at most 100 characters (surrounding spaces are trimmed).
 PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -17,23 +27,14 @@ class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: PersonName
-    email: EmailStr
+    email: Annotated[EmailStr, AfterValidator(normalise_email)]
     password: Password
-
-    @field_validator("email")
-    @classmethod
-    def normalise_email(cls, email: str) -> str:
-        """AUTH-02: one account per address, whatever its letter case or surrounding spaces.
-
-        EmailStr only lower-cases the domain, so the whole address is lower-cased here.
-        """
-        return email.strip().lower()
 
 
 class LoginRequest(BaseModel):
     """Body of POST /api/auth/login."""
 
-    email: str
+    email: Annotated[str, AfterValidator(normalise_email)]
     password: str
 
 
