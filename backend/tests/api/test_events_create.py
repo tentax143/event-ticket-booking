@@ -169,3 +169,18 @@ def test_every_listed_category_is_accepted(
 
     assert response.status_code == 201
     assert response.json()["category"] == category
+
+
+@pytest.mark.parametrize(
+    "starts_at",
+    [
+        pytest.param("2027-03-15T14:00:00", id="no-offset"),
+        pytest.param("2027-03-15", id="date-only"),
+        pytest.param("next friday", id="not-a-date"),
+    ],
+)
+def test_a_start_time_without_an_offset_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, starts_at: str
+) -> None:
+    """EVT-03: starts_at needs an explicit offset (Z or +05:30), so it is one exact instant."""
+    assert_rejected(app, post_event(client, admin_token, starts_at=starts_at), "starts_at")
