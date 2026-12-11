@@ -2,10 +2,11 @@
 
 from collections.abc import Sequence
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import Booking, BookingStatus, User
+from app.models import Booking, BookingStatus, Event, User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.services.errors import (
@@ -65,20 +66,28 @@ class BookingService:
         This is the plain read-check-write the Slice 8 plan asks for; two concurrent bookings can
         both pass the check. Slice 12 (CONC-01) replaces it with one conditional UPDATE.
         """
-        event = require_event(self._events, event_id)
         now = self._clock.now()
-        if event.has_started(now):
-            raise EventAlreadyStartedError()
-        if event.seats_available < tickets:
+        # CONC-03: one conditional statement takes the seats, so two bookings can never both
+        # spend the same seat; RETURNING gives the price from the same row version.
+        reserve = (
+            update(Event)
+            .where(Event.id == event_id, Event.seats_available >= tickets, Event.starts_at > now)
+            .values(seats_available=Event.seats_available - tickets)
+            .returning(Event.ticket_price_paise)
+        )
+        price = self._session.execute(reserve).scalar_one_or_none()
+        if price is None:
+            event = require_event(self._events, event_id)
+            if event.has_started(now):
+                raise EventAlreadyStartedError()
             raise InsufficientSeatsError()
-        event.seats_available -= tickets
         booking = self._bookings.add(
             Booking(
                 user_id=user.id,
-                event=event,
+                event_id=event_id,
                 tickets=tickets,
-                unit_price_paise=event.ticket_price_paise,
-                total_price_paise=event.ticket_price_paise * tickets,
+                unit_price_paise=price,
+                total_price_paise=price * tickets,
                 status=BookingStatus.CONFIRMED,
                 booked_at=now,
             )
