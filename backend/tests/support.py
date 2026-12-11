@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import text
+from sqlalchemy import select, text
+
+from app.models import Booking
 
 # Argon2id at its minimum cost: still a real salted argon2 hash (AUTH-05 checks it), about 1000x
 # faster than the production parameters, which would add ~80 ms to every register + login.
@@ -129,3 +131,22 @@ def booking_count(app: FastAPI) -> int:
     """Number of rows in the bookings table, read straight from the database."""
     with app.state.session_factory() as session:
         return session.execute(text("SELECT COUNT(*) FROM bookings")).scalar_one()
+
+
+def stored_bookings(app: FastAPI) -> list[dict]:
+    """Every booking row as a dict of its columns, in id order, read through the ORM."""
+    columns = [column.name for column in Booking.__table__.columns]
+    with app.state.session_factory() as session:
+        return [
+            {column: getattr(booking, column) for column in columns}
+            for booking in session.scalars(select(Booking).order_by(Booking.id))
+        ]
+
+
+def book_tickets(client: TestClient, token: str, event_id: int, tickets: int = 1) -> dict:
+    """Book ``tickets`` for the event as the holder of ``token``, asserting 201; the booking."""
+    response = client.post(
+        f"{EVENTS_URL}/{event_id}/book", json={"tickets": tickets}, headers=auth_header(token)
+    )
+    assert response.status_code == 201, response.text
+    return response.json()

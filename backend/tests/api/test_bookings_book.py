@@ -7,9 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import select
 
-from app.models import Booking
 from tests.support import (
     EVENTS_URL,
     FixedClock,
@@ -18,6 +16,7 @@ from tests.support import (
     iso,
     list_events,
     seats_available,
+    stored_bookings,
 )
 
 
@@ -26,16 +25,6 @@ def book(client: TestClient, token: str, event_id: int, tickets: object = 2) -> 
     return client.post(
         f"{EVENTS_URL}/{event_id}/book", json={"tickets": tickets}, headers=auth_header(token)
     )
-
-
-def stored_bookings(app: FastAPI) -> list[dict]:
-    """Every booking row as a dict of its columns, in id order, read through the ORM."""
-    columns = [column.name for column in Booking.__table__.columns]
-    with app.state.session_factory() as session:
-        return [
-            {column: getattr(booking, column) for column in columns}
-            for booking in session.scalars(select(Booking).order_by(Booking.id))
-        ]
 
 
 def test_booking_creates_a_confirmed_booking_and_takes_the_seats(
@@ -68,6 +57,7 @@ def test_booking_creates_a_confirmed_booking_and_takes_the_seats(
         "total_price_paise": 450_000,
         "status": "confirmed",
         "booked_at": "2027-01-01T12:05:00Z",
+        "cancelled_at": None,
         "event": {
             field: event[field]
             for field in ("id", "code", "name", "venue", "category", "starts_at")
