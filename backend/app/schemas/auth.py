@@ -1,19 +1,29 @@
 """Request and response bodies for the auth endpoints."""
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+
+# AUTH-03: a non-blank name of at most 100 characters (surrounding spaces are trimmed).
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+# AUTH-03: passwords are kept exactly as typed (spaces included), 8 to 128 characters.
+Password = Annotated[str, Field(min_length=8, max_length=128)]
 
 
 class RegisterRequest(BaseModel):
     """Body of POST /api/auth/register."""
 
-    name: str
-    email: str
-    password: str
+    name: PersonName
+    email: EmailStr
+    password: Password
 
     @field_validator("email")
     @classmethod
     def normalise_email(cls, email: str) -> str:
-        """AUTH-02: one account per address, whatever its letter case or surrounding spaces."""
+        """AUTH-02: one account per address, whatever its letter case or surrounding spaces.
+
+        EmailStr only lower-cases the domain, so the whole address is lower-cased here.
+        """
         return email.strip().lower()
 
 
