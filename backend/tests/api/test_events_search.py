@@ -210,3 +210,20 @@ def test_a_range_of_one_price_is_allowed(
     make_event(code="EXACT-1", ticket_price_paise=3000)
 
     assert codes(search(client, user_token, "price_min=3000&price_max=3000")) == ["EXACT-1"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        pytest.param("colour=red", id="unknown"),
+        pytest.param("Name=rock", id="wrong-case"),
+        pytest.param("colour=", id="unknown-and-blank"),
+    ],
+)
+def test_an_unknown_query_parameter_answers_400(
+    client: TestClient, user_token: str, query: str
+) -> None:
+    """SRCH-08: a misspelt filter is reported, never silently ignored (even with a blank value)."""
+    parameter = query.split("=")[0]
+
+    assert_bad_search(client, user_token, query, parameter)
