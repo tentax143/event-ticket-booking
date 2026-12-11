@@ -61,3 +61,16 @@ def test_a_sold_out_upcoming_event_is_still_listed(
     sold_out = make_event(code="FULL-1", seats_available=0)
 
     assert list_events(client, user_token) == [sold_out]
+
+
+def test_events_are_ordered_by_start_then_by_id(
+    client: TestClient, user_token: str, clock: FixedClock, make_event: Callable[..., dict]
+) -> None:
+    """LIST-03: soonest first; events starting at the same moment keep their creation order."""
+    at = {hours: iso(clock.now() + timedelta(hours=hours)) for hours in (1, 2, 3)}
+    late = make_event(code="LATE-1", starts_at=at[3])
+    early_first = make_event(code="EARLY-1", starts_at=at[1])
+    middle = make_event(code="MID-1", starts_at=at[2])
+    early_second = make_event(code="EARLY-2", starts_at=at[1])
+
+    assert list_events(client, user_token) == [early_first, early_second, middle, late]
