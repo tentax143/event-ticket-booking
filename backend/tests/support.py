@@ -18,6 +18,19 @@ ALICE = {"name": "Alice Smith", "email": "alice@example.com", "password": "corre
 # The account the seed command provisions in tests (ADMIN_EMAIL / ADMIN_PASSWORD).
 ADMIN = {"name": "Admin", "email": "admin@example.com", "password": "admin-password-42"}
 
+EVENTS_URL = "/api/events"
+# A valid POST /api/events body (EVT-01). The code is already upper-case and the start time is in
+# UTC, so the stored event reads back exactly like this plus its id.
+VALID_EVENT = {
+    "code": "ROCK-2027",
+    "name": "Rock Night",
+    "venue": "City Arena",
+    "category": "concert",
+    "starts_at": "2027-03-15T14:00:00Z",
+    "ticket_price_paise": 150000,
+    "seats_available": 100,
+}
+
 
 def register(client: TestClient, user: dict = ALICE) -> dict:
     """Register ``user`` and return the created user's public fields."""

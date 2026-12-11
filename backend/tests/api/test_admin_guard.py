@@ -8,18 +8,7 @@ admin, so a refusal can only come from the guard, never from input validation.
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.support import auth_header, login, register
-
-# A valid event for POST /api/events (EVT-01, Slice 4).
-VALID_EVENT = {
-    "code": "ROCK-2027",
-    "name": "Rock Night",
-    "venue": "City Arena",
-    "category": "concert",
-    "starts_at": "2027-03-15T19:30:00+05:30",
-    "ticket_price_paise": 150000,
-    "seats_available": 100,
-}
+from tests.support import VALID_EVENT, auth_header, login, register
 
 ADMIN_ENDPOINTS = [
     pytest.param("POST", "/api/events", VALID_EVENT, id="create-event"),

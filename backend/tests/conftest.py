@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.db.base import Base
 from app.main import create_app
-from tests.support import FAST_PASSWORD_HASHER
+from app.repositories.user_repository import UserRepository
+from app.services.admin_service import AdminService
+from tests.support import ADMIN, FAST_PASSWORD_HASHER, login
 
 # Test-only signing key (32+ characters, like the real one must be).
 TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
@@ -38,3 +40,13 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     """An HTTP client that drives the app in-process."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def admin_token(app: FastAPI, client: TestClient) -> str:
+    """A bearer token for the admin, provisioned as `create-admin` does it (PLAN §6.3, Slice 3)."""
+    with app.state.session_factory() as session:
+        AdminService(session, UserRepository(session), FAST_PASSWORD_HASHER).ensure_admin(
+            ADMIN["name"], ADMIN["email"], ADMIN["password"]
+        )
+    return login(client, ADMIN)
