@@ -1,6 +1,6 @@
 # Event Ticket Booking System — Project Plan
 
-> **Status:** draft for review · **Source:** Incubyte "TDD Kata: Event Ticket Booking System" brief · **Deadline:** 13 Dec 2026, 10 PM
+> **Status:** approved 11 Dec 2026 · **Source:** Incubyte "TDD Kata: Event Ticket Booking System" brief · **Deadline:** 13 Dec 2026, 10 PM · **Target submission:** 12 Dec 2026, morning
 >
 > This is the single source of truth for scope, rules and process. Every acceptance criterion has an ID (e.g. `BK-03`). Test docstrings and commit messages quote these IDs, so each rule can be traced from brief → test → commit.
 
@@ -77,7 +77,11 @@ The backend is a RESTful **FastAPI** service on a real database (SQLite locally,
   | `starts_at` | at most 5 years ahead |
   | path ids | 1 … 2 147 483 647 |
 
-- **[H] = hardening.** These criteria go beyond the brief's text. They are written in their slice when the slice is on schedule; otherwise they move to Slice 13 and are the first to be cut.
+- **[H] = hardening.** These criteria go beyond the brief's text.
+  - **All of them are deferred** to the final Slice H, which runs after deployment and the README, and are cut if no time is left.
+  - Slices 1–12 implement only untagged criteria.
+  - The 13 [H] criteria are AUTH-08, AUTH-10, AUTH-11, EVT-04, SRCH-02, UPD-06, DEL-05, BK-11, SEAT-05, SEAT-06, CAN-07, CONC-02 and ERR-02.
+  - Cheap infrastructure that some of them rely on still lands early, because the core criteria need it too: SQLite `PRAGMA foreign_keys=ON` in Slice 0, and the unique index on `code` in Slice 4.
 - **Untagged criteria are the core contract.** They are the brief's rules plus the decisions needed to make those rules testable, such as normalisation, bounds, ordering, the date-range semantics and the error envelope. Some of these decisions are ours rather than the brief's, and §8 lists them so they can be challenged.
 
 ### 3.1 Authentication — AUTH
@@ -493,40 +497,42 @@ Every endpoint in the brief is included. `health` and `auth/me` are small additi
 |---|---|---|---|
 | 0 | **Scaffold** | — | `chore:` commit with no behaviour:<br>• `pyproject.toml` with pinned dependencies, app factory, settings<br>• DB session with SQLite pragmas, `conftest` with a fresh DB per test<br>• Alembic with a naming convention<br>• ruff, pytest, and a minimal CI (ruff + pytest)<br>• `.gitignore`, `.gitattributes` (LF), `.editorconfig`, `commit.cleanup=verbatim`<br>Then `GET /api/health` test-first. |
 | 1 | **User registration** | AUTH-01…05, ERR-01 (400 envelope) | Green may hash and insert inside the route; refactor extracts `AuthService` and `UserRepository`. Adds the first migration and the migrations-match-models test. |
-| 2 | **Login + JWT + current user** | AUTH-06…12 | Refactor moves the JWT helpers into `core/security`. |
+| 2 | **Login + JWT + current user** | AUTH-06, AUTH-07, AUTH-09, AUTH-12 | Refactor moves the JWT helpers into `core/security`. |
 | 3 | **Admin role guard** + seed command | ROLE-03 → ROLE-02 → ROLE-01 (`POST /api/events`) | Seed first, because the admin-token fixture uses it. Then the 401 test, the 403 test, and the `require_admin` unit test. |
-| 4 | **Create event + unique code** | EVT-01…04 | Introduces `Clock` and `UTCDateTime`. Adds the PostgreSQL CI job. Refactor extracts the event factory fixture and the DomainError → HTTP handler. |
+| 4 | **Create event + unique code** | EVT-01…03 | Introduces `Clock` and `UTCDateTime`. Adds the PostgreSQL CI job. Refactor extracts the event factory fixture and the DomainError → HTTP handler. |
 | 5 | **List upcoming events** | LIST-01…05, ROLE-04 (list) | Boundary cases with the fixed clock; a sold-out event is created with 0 seats. |
-| 6 | **Search filters** | SRCH-01…09 | One filter per red/green pair. Refactor extracts the query builder. |
-| 7 | **Update / delete event** | UPD-01…06, DEL-01, DEL-03, DEL-04, ROLE-01 (PUT, DELETE) | Unique code on update, including the event's own code. |
-| 8 | **Book tickets (all rules)** | BK-01…12, DEL-02 (confirmed), DEL-05, ROLE-04 (book) | Green is **deliberately** the simplest read-modify-write in one transaction; Slice 12 replaces it. Refactor extracts `BookingService`. |
-| 9 | **Add seats** | SEAT-01…06, ROLE-01 (add-seats) | |
+| 6 | **Search filters** | SRCH-01, SRCH-03…09 | One filter per red/green pair. Refactor extracts the query builder. |
+| 7 | **Update / delete event** | UPD-01…05, DEL-01, DEL-03, DEL-04, ROLE-01 (PUT, DELETE) | Unique code on update, including the event's own code. |
+| 8 | **Book tickets (all rules)** | BK-01…10, BK-12, DEL-02 (confirmed), ROLE-04 (book) | Green is **deliberately** the simplest read-modify-write in one transaction; Slice 12 replaces it. Refactor extracts `BookingService`. |
+| 9 | **Add seats** | SEAT-01…04, ROLE-01 (add-seats) | |
 | 10 | **My bookings** | MY-01, MY-02 (confirmed), MY-03, MY-04 | |
-| 11 | **Cancel booking** | CAN-01…07, MY-02 (cancelled), DEL-02 (cancelled), ROLE-04 (cancel own) | |
-| 12 | **Concurrency-safe booking and cancel** | CONC-01…04 | Red: the 30-thread test oversells. Green: Core conditional `UPDATE … RETURNING`. Refactor moves it into `EventRepository.try_reserve_seats()`. |
-| 13 | Backend wrap-up | ERR-02, deferred [H] criteria, precedence tests (including path ids) | OpenAPI examples; filling coverage gaps. |
+| 11 | **Cancel booking** | CAN-01…06, MY-02 (cancelled), DEL-02 (cancelled), ROLE-04 (cancel own) | |
+| 12 | **Concurrency-safe booking and cancel** | CONC-01, CONC-03, CONC-04 | Red: the 30-thread test oversells. Green: Core conditional `UPDATE … RETURNING`. Refactor moves it into `EventRepository.try_reserve_seats()`. |
 | F0 | Frontend scaffold | UI-08 | Vite, React, TypeScript, Tailwind, Router, Vitest + RTL + MSW, typed API client. Frontend jobs added to CI. |
 | F1 | Auth pages | UI-01, UI-08 | Register, login and logout; session restore through `/auth/me`; protected and admin routes. |
 | F2 | Events dashboard + search/filter | UI-02, UI-03, UI-09 | Responsive grid and filter panel with loading, empty and error states. |
 | F3 | Booking flow | UI-04, UI-05 | |
 | F4 | My Bookings | UI-06 | |
 | F5 | Admin UI | UI-07 | |
+| DEP | Deployment (tonight, after F5) | — | • Render start command: `alembic upgrade head && python -m app.cli create-admin && uvicorn …`<br>• `seed-demo` for demo events<br>• Vercel with `VITE_API_URL`, and `CORS_ORIGINS` set to the exact Vercel URL |
+| DOC | README + submission | — | §9 checklist: README, accounts, screenshots, test report and My AI Usage tonight; `prompts/` and submission on 12 Dec morning. |
+| H | **Hardening (optional, last)** | AUTH-08, AUTH-10, AUTH-11, EVT-04, SRCH-02, UPD-06, DEL-05, BK-11, SEAT-05, SEAT-06, CAN-07, CONC-02, ERR-02; §3.0 precedence tests (including path ids) | Same Red-Green-Refactor loop. Cut whatever is left when time runs out. |
 | F6 | Extra polish (optional) | — | Animations, toasts, more accessibility work, visual finish. |
-| DEP | Deployment | — | A walking-skeleton deploy (health + auth) **early on 12 Dec**, then updated as features land.<br>• Render start command: `alembic upgrade head && python -m app.cli create-admin && uvicorn …`<br>• `seed-demo` for demo events<br>• Vercel with `VITE_API_URL`, and `CORS_ORIGINS` set to the exact Vercel URL |
 | DC | docker-compose (optional) | — | postgres + backend + frontend. A CI job runs `docker compose up --build` and then curls `/api/health`. |
-| DOC | Submission | — | §9 checklist. |
 
 ### 6.4 Timeline and cut line
-- **11 Dec, end of day:** Slices 0–8 green.
-- **12 Dec, 13:00:** Slices 9–12 green. Otherwise, move the remaining [H] criteria to Slice 13. A walking-skeleton deploy is live.
-- **12 Dec, 22:00:** F0–F5 done. Otherwise, drop F6.
-- **13 Dec, 16:00:** go/no-go on the deployment.
-- **13 Dec, 18:00:** code freeze, then the test report, screenshots, README and `prompts/`. Submit well before 10 PM.
-- **Cut first, in this order:**
+| When | Milestone |
+|---|---|
+| **11 Dec, 15:00** | Backend Slices 0–12 green, untagged criteria only. CI green on SQLite and PostgreSQL. |
+| **11 Dec, 21:00** | Frontend F0–F5 done. |
+| **11 Dec, tonight** | Deployment (DEP), then the README with setup, accounts, screenshots, test report and My AI Usage. |
+| **12 Dec, morning** | If time allows: Slice H, then F6, then docker-compose. Then the final pass:<br>1. regenerate the test report after the last code commit<br>2. export `prompts/` last, after closing every AI session<br>3. submit |
+
+- **Hard deadline:** 13 Dec, 10 PM. It is a safety margin, not the plan.
+- **Cut if there is no time, in this order:**
   1. docker-compose
   2. F6 polish
-  3. the remaining [H] criteria
-  4. deployment
+  3. whatever is left of Slice H
 - **Never cut:**
   - the untagged (core) criteria, and the UI-09 responsive layout
   - the Red-Green-Refactor history and the co-author trailers
@@ -629,7 +635,7 @@ Each item is the default we will build. Challenge any of them before the slice t
   2. Redact only credentials, personal information and local paths. Use literal replacements that keep each line valid JSON, then check that every line still parses.
   3. Search for leftover secrets: `JWT_SECRET`, `ADMIN_PASSWORD`, `postgresql://` and API tokens.
   4. Add `prompts/INDEX.md` listing each file with its tool and session.
-  5. On 12 Dec, check file sizes against GitHub's limits (a warning at 50 MB, a rejection at 100 MB). Don't use LFS, because LFS files are not included in bundles.
+  5. Before submitting, check file sizes against GitHub's limits (a warning at 50 MB, a rejection at 100 MB). Don't use LFS, because LFS files are not included in bundles.
 - [ ] The AI co-author trailer is on every AI-assisted commit, and `scripts/check-trailers.sh` passes.
 - [ ] CI is green, on SQLite and PostgreSQL.
 - [ ] Live deployment link (optional, for bonus points).
