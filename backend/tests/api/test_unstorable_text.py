@@ -1,9 +1,12 @@
-"""PLAN §3.0: no request may ever return 500, and PostgreSQL text cannot hold a NUL character.
+"""PLAN §3.0: no request may ever return 500, whatever text arrives.
 
-psycopg refuses to send a string containing NUL (``DataError``), so without these checks every
-text input below was a 500 on PostgreSQL. SQLite stores NUL, so there the bug showed as accepted
-input instead.
+The database can only store valid UTF-8 without NUL. psycopg refuses to send a string containing
+NUL (``DataError``), and neither sqlite3 nor psycopg can encode a lone surrogate such as the JSON
+escape ``\\ud800``. Text that reached a query unchecked was therefore a 500. SQLite stores NUL,
+so there that bug showed as accepted input instead.
 """
+
+import json
 
 import pytest
 from fastapi import FastAPI
@@ -73,3 +76,29 @@ def test_searching_refuses_nul_characters(client: TestClient, user_token: str, f
     response = client.get(f"{EVENTS_URL}/search?{field}=ro%00ck", headers=auth_header(user_token))
 
     assert_names_field(response, field)
+
+
+# JSON text may escape a lone UTF-16 surrogate, which is not a character and has no UTF-8 form.
+LONE_SURROGATE = "\\ud800"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param({"email": "al$@example.com", "password": ALICE["password"]}, id="email"),
+        pytest.param({"email": ALICE["email"], "password": "correct-$-42"}, id="password"),
+    ],
+)
+def test_logging_in_with_a_lone_surrogate_is_bad_credentials(
+    client: TestClient, body: dict
+) -> None:
+    """AUTH-07: no account can have such an email or password, so it is the usual 401."""
+    register(client)
+    raw_json = json.dumps(body).replace("$", LONE_SURROGATE)
+
+    response = client.post(
+        "/api/auth/login", content=raw_json, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "INVALID_CREDENTIALS"
