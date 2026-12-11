@@ -529,7 +529,7 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
 - I wrote the instructions for each stage, reviewed and approved the plan, and made its decisions,
   such as deferring the hardening criteria, using the brief's commit trailer, and the
   self-hosted deployment and its ports.
-- I reviewed progress between stages, with the separate assistant, and ran a manual end-to-end
+- With the separate assistant, I reviewed progress between stages and ran a manual end-to-end
   smoke test of the app in the browser.
 - I set up the server side of the deployment with the separate assistant: the server, its env file
   outside the repository, host nginx and the runner.
