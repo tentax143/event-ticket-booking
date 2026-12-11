@@ -1,4 +1,5 @@
-import type { Category } from '../api/types'
+import { CATEGORIES, type Category } from '../api/types'
+import { rupeesToPaise } from './money'
 
 /** The admin event form as typed: everything is text until it is validated. */
 export type EventFormValues = {
@@ -26,11 +27,80 @@ export type EventPayload = {
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>
 
-/** UI-07: the API's create/update rules, checked before sending. */
+// The API's bounds (backend app/core/limits.py).
+const MAX_SEATS = 100_000
+const MAX_PRICE_PAISE = 10_000_000
+const MAX_YEARS_AHEAD = 5
+const MAX_TEXT = 200
+const CODE = /^[A-Za-z0-9][A-Za-z0-9-]{2,19}$/
+const LOCAL_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+
+/** A datetime-local value as the instant it means in the admin's zone, or null. */
+function localInstant(value: string): Date | null {
+  const match = LOCAL_DATETIME.exec(value)
+  if (!match) return null
+  const [year, month, day, hour, minute] = match.slice(1).map(Number)
+  return new Date(year, month - 1, day, hour, minute)
+}
+
+/** The latest allowed start: the same UTC calendar moment MAX_YEARS_AHEAD years on. */
+function latestStart(now: Date): Date {
+  const latest = new Date(now)
+  latest.setUTCFullYear(now.getUTCFullYear() + MAX_YEARS_AHEAD)
+  return latest
+}
+
+function startError(startsAt: Date | null, now: Date): string | undefined {
+  if (!startsAt) return 'Choose a date and time.'
+  if (startsAt <= now) return 'Must be after the current time.'
+  if (startsAt > latestStart(now)) return `Must be at most ${MAX_YEARS_AHEAD} years ahead.`
+}
+
+/**
+ * UI-07: the API's create/update rules (EVT-02, EVT-03), checked before sending so mistakes show
+ * at once. The API still has the last word: its 400s and 409s are shown on the form too.
+ */
 export function validateEvent(
-  _values: EventFormValues,
-  _now: Date,
-  _options: { withSeats: boolean },
+  values: EventFormValues,
+  now: Date,
+  { withSeats }: { withSeats: boolean },
 ): { errors: EventFormErrors; payload: EventPayload | null } {
-  throw new Error('not implemented')
+  const code = values.code.trim()
+  const name = values.name.trim()
+  const venue = values.venue.trim()
+  const startsAt = localInstant(values.startsAt)
+  const price = rupeesToPaise(values.price)
+  const seats = /^\d+$/.test(values.seats.trim()) ? Number(values.seats) : null
+
+  const errors: EventFormErrors = {}
+  if (!CODE.test(code)) {
+    errors.code = 'Use 3 to 20 letters, digits or hyphens, not starting with a hyphen.'
+  }
+  if (!name || name.length > MAX_TEXT) errors.name = 'Enter a name of at most 200 characters.'
+  if (!venue || venue.length > MAX_TEXT) errors.venue = 'Enter a venue of at most 200 characters.'
+  if (!(CATEGORIES as readonly string[]).includes(values.category)) {
+    errors.category = 'Choose a category.'
+  }
+  const startProblem = startError(startsAt, now)
+  if (startProblem) errors.startsAt = startProblem
+  if (price === null || price > MAX_PRICE_PAISE) {
+    errors.price = 'Enter a price from ₹0 to ₹1,00,000, with at most 2 decimals.'
+  }
+  if (withSeats && (seats === null || seats > MAX_SEATS)) {
+    errors.seats = 'Enter a whole number of seats from 0 to 1,00,000.'
+  }
+  if (Object.keys(errors).length > 0) return { errors, payload: null }
+
+  return {
+    errors,
+    payload: {
+      code: code.toUpperCase(),
+      name,
+      venue,
+      category: values.category as Category,
+      starts_at: startsAt!.toISOString(),
+      ticket_price_paise: price!,
+      ...(withSeats && { seats_available: seats! }),
+    },
+  }
 }
