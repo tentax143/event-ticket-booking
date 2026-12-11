@@ -81,3 +81,25 @@ def test_only_the_owner_can_cancel_a_booking(
     assert response.json()["code"] == "NOT_BOOKING_OWNER"
     assert stored_bookings(app) == before
     assert seats_available(app, event["id"]) == 7
+
+
+def test_cancelling_twice_answers_409_and_returns_the_seats_once(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+) -> None:
+    """CAN-03: the second cancel is 409 BOOKING_ALREADY_CANCELLED; nothing changes again."""
+    event = make_event(seats_available=10)
+    booking = book_tickets(client, user_token, event["id"], tickets=3)
+    assert cancel(client, user_token, booking["id"]).status_code == 200
+    clock.advance(timedelta(minutes=5))
+    before = stored_bookings(app)
+
+    response = cancel(client, user_token, booking["id"])
+
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "BOOKING_ALREADY_CANCELLED"
+    assert seats_available(app, event["id"]) == 10
+    assert stored_bookings(app) == before
