@@ -3,14 +3,22 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+
+# EVT-02: 3-20 ASCII letters, digits or hyphens, not starting with a hyphen. The format is checked
+# on the trimmed input *before* upper-casing ("ß-rock".upper() would become "SS-ROCK"), then the
+# code is upper-cased because codes are case-insensitive.
+EventCode = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9-]{2,19}$"),
+    AfterValidator(str.upper),
+]
 
 
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
-    # EVT-02: codes are case-insensitive, so they are stored and compared upper-cased.
-    code: Annotated[str, AfterValidator(str.upper)]
+    code: EventCode
     name: str
     venue: str
     category: str
