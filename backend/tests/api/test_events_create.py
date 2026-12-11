@@ -184,3 +184,13 @@ def test_a_start_time_without_an_offset_is_rejected(
 ) -> None:
     """EVT-03: starts_at needs an explicit offset (Z or +05:30), so it is one exact instant."""
     assert_rejected(app, post_event(client, admin_token, starts_at=starts_at), "starts_at")
+
+
+def test_a_start_time_with_an_offset_is_returned_as_the_same_instant_in_utc(
+    client: TestClient, admin_token: str
+) -> None:
+    """EVT-01 + PLAN §8.1: 19:30 at +05:30 is stored and returned as 14:00Z, the same instant."""
+    response = post_event(client, admin_token, starts_at="2027-03-15T19:30:00+05:30")
+
+    assert response.status_code == 201
+    assert response.json()["starts_at"] == "2027-03-15T14:00:00Z"
