@@ -50,6 +50,29 @@ describe('UI-07: deleting an event', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Rock Night has bookings, so it cannot be deleted: bookings, even cancelled ones, keep their event.',
     )
+    // Retrying cannot help, so the dialog only explains: no red button, no "cannot be undone".
+    expect(within(dialog).queryByRole('button', { name: 'Delete event' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('This cannot be undone.')).not.toBeInTheDocument()
+    await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Rock Night' })).toBeInTheDocument()
+  })
+
+  test('keeps Delete event available after a failure that a retry may fix', async () => {
+    server.use(
+      http.delete('/api/events/7', () =>
+        HttpResponse.json(
+          { code: 'INTERNAL_ERROR', detail: 'Something went wrong.' },
+          { status: 500 },
+        ),
+      ),
+    )
+
+    const dialog = await deleteRockNight()
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Something went wrong.')
+    expect(within(dialog).getByRole('button', { name: 'Delete event' })).toBeEnabled()
+    expect(within(dialog).getByText('This cannot be undone.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Keep event' })).toBeInTheDocument()
   })
 })
