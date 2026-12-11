@@ -12,6 +12,7 @@ from tests.support import (
     FixedClock,
     auth_header,
     book_tickets,
+    iso,
     login,
     register,
     seats_available,
@@ -103,3 +104,32 @@ def test_cancelling_twice_answers_409_and_returns_the_seats_once(
     assert response.json()["code"] == "BOOKING_ALREADY_CANCELLED"
     assert seats_available(app, event["id"]) == 10
     assert stored_bookings(app) == before
+
+
+@pytest.mark.parametrize(
+    "elapsed",
+    [
+        pytest.param(timedelta(hours=1), id="starting-exactly-now"),
+        pytest.param(timedelta(hours=2), id="started-an-hour-ago"),
+    ],
+)
+def test_a_booking_cannot_be_cancelled_once_the_event_has_started(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+    elapsed: timedelta,
+) -> None:
+    """CAN-04: 409 EVENT_ALREADY_STARTED; the booking stays confirmed and seats are unchanged."""
+    event = make_event(seats_available=10, starts_at=iso(clock.now() + timedelta(hours=1)))
+    booking = book_tickets(client, user_token, event["id"], tickets=3)
+    clock.advance(elapsed)
+    before = stored_bookings(app)
+
+    response = cancel(client, user_token, booking["id"])
+
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "EVENT_ALREADY_STARTED"
+    assert stored_bookings(app) == before
+    assert seats_available(app, event["id"]) == 7
