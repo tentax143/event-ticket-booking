@@ -10,8 +10,11 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from app.core.limits import MAX_PRICE_PAISE, MAX_SEATS
 from app.models import Category
@@ -71,7 +74,11 @@ class EventResponse(BaseModel):
 
 
 class EventSearchParams(BaseModel):
-    """Query parameters of GET /api/events/search. Every filter is optional (SRCH-06)."""
+    """Query parameters of GET /api/events/search. Every filter is optional (SRCH-06).
+
+    The range checks read the lower bound from ``info.data``, so each lower bound must stay
+    declared before its upper bound.
+    """
 
     name: str | None = None
     venue: str | None = None
@@ -80,6 +87,24 @@ class EventSearchParams(BaseModel):
     date_to: AwareDatetime | None = None
     price_min: Annotated[int, Field(ge=0)] | None = None
     price_max: Annotated[int, Field(ge=0)] | None = None
+
+    @field_validator("date_to")
+    @classmethod
+    def date_to_after_date_from(cls, date_to: datetime | None, info: ValidationInfo) -> object:
+        """SRCH-08: the half-open range [date_from, date_to) must not be empty."""
+        date_from = info.data.get("date_from")
+        if date_to is not None and date_from is not None and date_to <= date_from:
+            raise PydanticCustomError("empty_range", "Must be after date_from.")
+        return date_to
+
+    @field_validator("price_max")
+    @classmethod
+    def price_max_not_below_price_min(cls, price_max: int | None, info: ValidationInfo) -> object:
+        """SRCH-08: the inclusive range [price_min, price_max] must not be empty."""
+        price_min = info.data.get("price_min")
+        if price_max is not None and price_min is not None and price_max < price_min:
+            raise PydanticCustomError("empty_range", "Must not be less than price_min.")
+        return price_max
 
     @model_validator(mode="before")
     @classmethod
