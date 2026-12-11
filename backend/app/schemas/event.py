@@ -84,10 +84,16 @@ class EventUpdate(EventDetails):
     """
 
 
+# SEAT-02: a JSON integer from 1 to MAX_SEATS, as strict as a ticket count (BK-05).
+SeatsToAdd = Annotated[int, Field(strict=True, ge=1, le=MAX_SEATS)]
+
+
 class SeatsAdd(BaseModel):
     """Body of POST /api/events/{id}/add-seats."""
 
-    seats: int
+    model_config = ConfigDict(extra="forbid")
+
+    seats: SeatsToAdd
 
 
 class EventResponse(BaseModel):
