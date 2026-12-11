@@ -10,7 +10,7 @@ function seatsLeft(seats: number): string {
 }
 
 /** UI-02: one upcoming event, with its seats left or a "Sold out" badge. */
-export function EventCard({ event }: { event: Event }) {
+export function EventCard({ event, onBook }: { event: Event; onBook: (event: Event) => void }) {
   const titleId = useId()
   const soldOut = event.seats_available === 0
   const now = useNow()
@@ -49,7 +49,9 @@ export function EventCard({ event }: { event: Event }) {
           <span className="text-sm text-slate-600">{seatsLeft(event.seats_available)}</span>
         )}
       </div>
-      <Button disabled={!canBook(event, now)}>Book</Button>
+      <Button disabled={!canBook(event, now)} onClick={() => onBook(event)}>
+        Book
+      </Button>
     </article>
   )
 }

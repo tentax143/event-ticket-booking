@@ -3,12 +3,14 @@ import type { Event } from '../../api/types'
 import { useFetch } from '../../api/useFetch'
 import { Loading } from '../../components/Loading'
 import { EmptyState, ErrorState } from '../../components/States'
+import { BookingDialog } from '../bookings/BookingDialog'
 import { searchQuery } from '../../lib/search'
 import { EventCard } from './EventCard'
 import { SearchForm } from './SearchForm'
 
 export default function DashboardPage() {
   const [query, setQuery] = useState('')
+  const [booking, setBooking] = useState<Event | null>(null)
   const { state, reload } = useFetch<Event[]>(query ? `/api/events/search?${query}` : '/api/events')
 
   return (
@@ -28,10 +30,11 @@ export default function DashboardPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {state.data.map((event) => (
-              <EventCard key={event.id} event={event} />
+              <EventCard key={event.id} event={event} onBook={setBooking} />
             ))}
           </div>
         ))}
+      {booking && <BookingDialog event={booking} onClose={() => setBooking(null)} />}
     </div>
   )
 }

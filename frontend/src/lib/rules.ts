@@ -12,3 +12,10 @@ export function hasStarted(startsAt: string, now: Date): boolean {
 export function canBook(event: Event, now: Date): boolean {
   return event.seats_available > 0 && !hasStarted(event.starts_at, now)
 }
+
+/** UI-05: a typed ticket count, if it is a whole number from 1 to the seats left; else null. */
+export function parseTickets(text: string, seatsAvailable: number): number | null {
+  if (!/^\d+$/.test(text.trim())) return null
+  const tickets = Number(text)
+  return tickets >= 1 && tickets <= seatsAvailable ? tickets : null
+}
