@@ -96,6 +96,60 @@ jobs:
       - name: Build
         run: npx vite build
 
+  docker:
+    name: Docker · production images + compose smoke test
+    # Builds both production images and starts deploy/docker-compose.prod.yml with throwaway
+    # settings. The deploy workflow runs only after CI succeeds, so a broken image or compose file
+    # fails here and never reaches the server.
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f deploy/docker-compose.prod.yml --env-file ci-smoke.env -p etb-ci
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write throwaway settings
+        run: |
+          cat > ci-smoke.env <<'EOF'
+          POSTGRES_USER=etb
+          POSTGRES_PASSWORD=ciSmokeOnly123
+          POSTGRES_DB=event_ticket_booking
+          DATABASE_URL=postgresql+psycopg://etb:ciSmokeOnly123@db:5432/event_ticket_booking
+          JWT_SECRET=ci-smoke-only-jwt-secret-0123456789abcdef
+          ADMIN_EMAIL=admin@example.com
+          ADMIN_PASSWORD=ci-smoke-admin-password
+          EOF
+      - name: Build the images and start the stack
+        run: $COMPOSE up -d --build
+      - name: The API migrates, creates the admin and answers on 127.0.0.1:8020
+        run: |
+          for attempt in $(seq 1 45); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8020/api/health || true)
+            if [ "$status" = 200 ]; then break; fi
+            sleep 2
+          done
+          test "$status" = 200
+          curl -fsS http://127.0.0.1:8020/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email": "admin@example.com", "password": "ci-smoke-admin-password"}' > login.json
+          python3 -c "import json; assert json.load(open('login.json'))['user']['role'] == 'admin'"
+      - name: seed-demo runs in the image on PostgreSQL, and the API runs as non-root
+        run: |
+          $COMPOSE exec -T backend python -m app.cli seed-demo
+          $COMPOSE exec -T backend python -m app.cli seed-demo | grep "0 created, 6 skipped"
+          token=$(python3 -c "import json; print(json.load(open('login.json'))['access_token'])")
+          curl -fsS http://127.0.0.1:8020/api/events -H "Authorization: Bearer $token" > events.json
+          python3 -c "import json; assert len(json.load(open('events.json'))) == 6"
+          test "$($COMPOSE exec -T backend id -u)" != 0
+      - name: The frontend serves the app on 127.0.0.1:8021, with the SPA fallback
+        run: |
+          curl -fsS http://127.0.0.1:8021/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:8021/bookings | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8021/api/health)" = 404
+      - name: Show the containers' logs
+        if: failure()
+        run: $COMPOSE logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE down -v
+
   commit-trailers:
     name: AI co-author trailers
     # Pull requests are checked on a merge commit that GitHub writes, so only check pushes.
