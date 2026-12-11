@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from tests.support import (
+    BOB,
     FixedClock,
     auth_header,
     book_tickets,
@@ -52,9 +53,6 @@ def test_the_owner_cancels_a_booking_before_the_event_starts(
         "cancelled",
         datetime(2027, 1, 1, 12, 10, tzinfo=UTC),
     )
-
-
-BOB = {"name": "Bob Jones", "email": "bob@example.com", "password": "battery-staple-42"}
 
 
 @pytest.mark.parametrize("canceller", ["another-user", "admin"])

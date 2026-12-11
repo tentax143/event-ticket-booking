@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.support import EVENTS_URL, FixedClock, auth_header, login, register
+from tests.support import BOB, FixedClock, auth_header, book_tickets, login, register
 
 MY_BOOKINGS_URL = "/api/bookings/me"
 
@@ -29,18 +29,6 @@ def test_no_bookings_is_an_empty_list(client: TestClient, user_token: str) -> No
     assert my_bookings(client, user_token) == []
 
 
-BOB = {"name": "Bob Jones", "email": "bob@example.com", "password": "battery-staple-42"}
-
-
-def book(client: TestClient, token: str, event_id: int, tickets: int = 1) -> dict:
-    """Book ``tickets`` for the event as the holder of ``token``, asserting 201."""
-    response = client.post(
-        f"{EVENTS_URL}/{event_id}/book", json={"tickets": tickets}, headers=auth_header(token)
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
-
-
 def test_each_user_sees_only_their_own_bookings(
     client: TestClient, user_token: str, make_event: Callable[..., dict]
 ) -> None:
@@ -48,8 +36,8 @@ def test_each_user_sees_only_their_own_bookings(
     register(client, BOB)
     bob_token = login(client, BOB)
     event = make_event(ticket_price_paise=2_500)
-    alices = book(client, user_token, event["id"], tickets=2)
-    bobs = book(client, bob_token, event["id"], tickets=3)
+    alices = book_tickets(client, user_token, event["id"], tickets=2)
+    bobs = book_tickets(client, bob_token, event["id"], tickets=3)
 
     assert my_bookings(client, user_token) == [alices]
     assert my_bookings(client, bob_token) == [bobs]
@@ -66,9 +54,9 @@ def test_bookings_are_newest_first_by_booking_time_not_id(
     """MY-02 (a): A booked at T+1min, then B at T; A is newer, so first, despite B's higher id."""
     event = make_event()
     clock.advance(timedelta(minutes=1))
-    a = book(client, user_token, event["id"])
+    a = book_tickets(client, user_token, event["id"])
     clock.advance(timedelta(minutes=-1))
-    b = book(client, user_token, event["id"])
+    b = book_tickets(client, user_token, event["id"])
 
     assert b["id"] > a["id"]
     assert my_bookings(client, user_token) == [a, b]
@@ -79,7 +67,7 @@ def test_bookings_made_at_the_same_instant_put_the_higher_id_first(
 ) -> None:
     """MY-02 (b): with equal booked_at, the later booking (higher id) comes first."""
     event = make_event()
-    first = book(client, user_token, event["id"])
-    second = book(client, user_token, event["id"])
+    first = book_tickets(client, user_token, event["id"])
+    second = book_tickets(client, user_token, event["id"])
 
     assert my_bookings(client, user_token) == [second, first]

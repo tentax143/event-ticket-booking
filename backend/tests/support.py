@@ -46,6 +46,8 @@ def iso(moment: datetime) -> str:
 
 ALICE = {"name": "Alice Smith", "email": "alice@example.com", "password": "correct-horse-42"}
 # The account the seed command provisions in tests (ADMIN_EMAIL / ADMIN_PASSWORD).
+BOB = {"name": "Bob Jones", "email": "bob@example.com", "password": "battery-staple-42"}
+
 ADMIN = {"name": "Admin", "email": "admin@example.com", "password": "admin-password-42"}
 
 EVENTS_URL = "/api/events"
