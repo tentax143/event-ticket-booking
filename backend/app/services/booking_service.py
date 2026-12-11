@@ -50,9 +50,21 @@ class BookingService:
         now = self._clock.now()
         if booking.event.has_started(now):
             raise EventAlreadyStartedError()
-        booking.status = BookingStatus.CANCELLED
-        booking.cancelled_at = now
-        booking.event.seats_available += booking.tickets
+        # CONC-03: the status flips only from confirmed, and the seats are added to the stored
+        # count, each in one statement, so a cancel never overwrites a concurrent change.
+        flip = (
+            update(Booking)
+            .where(Booking.id == booking.id, Booking.status == BookingStatus.CONFIRMED)
+            .values(status=BookingStatus.CANCELLED, cancelled_at=now)
+        )
+        if self._session.execute(flip).rowcount == 0:
+            raise BookingAlreadyCancelledError()  # another cancel of it committed first
+        give_back = (
+            update(Event)
+            .where(Event.id == booking.event_id)
+            .values(seats_available=Event.seats_available + booking.tickets)
+        )
+        self._session.execute(give_back)
         self._session.commit()
         return booking
 
