@@ -9,6 +9,8 @@ export type Auth = {
   restoring: boolean
   api: ApiClient
   login(email: string, password: string): Promise<void>
+  /** Creates a normal user account, then logs into it. */
+  register(name: string, email: string, password: string): Promise<void>
 }
 
 export const AuthContext = createContext<Auth | null>(null)

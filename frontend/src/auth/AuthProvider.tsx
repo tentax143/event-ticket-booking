@@ -48,6 +48,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [api],
   )
 
-  const value = useMemo(() => ({ user, restoring, api, login }), [user, restoring, api, login])
+  const register = useCallback(
+    async (name: string, email: string, password: string) => {
+      await api.request<User>('POST', '/api/auth/register', { name, email, password })
+      await login(email, password)
+    },
+    [api, login],
+  )
+
+  const value = useMemo(
+    () => ({ user, restoring, api, login, register }),
+    [user, restoring, api, login, register],
+  )
   return <AuthContext value={value}>{children}</AuthContext>
 }
