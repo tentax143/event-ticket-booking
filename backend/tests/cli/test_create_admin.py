@@ -1,11 +1,18 @@
 """Seed command: python -m app.cli create-admin (PLAN §3.2, ROLE-03)."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.cli import main
 from app.core.config import Settings
 from tests.support import ADMIN, auth_header, login
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -41,3 +48,29 @@ def test_create_admin_creates_an_admin_who_can_log_in(
         "email": ADMIN["email"],
         "role": "admin",
     }
+
+
+def test_create_admin_runs_as_a_module_from_the_command_line(
+    client: TestClient, settings: Settings
+) -> None:
+    """ROLE-03: `python -m app.cli create-admin` works as the deploy start command runs it."""
+    environment = {
+        **os.environ,
+        "DATABASE_URL": settings.database_url,
+        "ADMIN_EMAIL": ADMIN["email"],
+        "ADMIN_PASSWORD": ADMIN["password"],
+        "ADMIN_NAME": ADMIN["name"],
+    }
+
+    result = subprocess.run(
+        [sys.executable, "-m", "app.cli", "create-admin"],
+        cwd=BACKEND_DIR,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert ADMIN["email"] in result.stdout
+    assert login(client, ADMIN)
