@@ -23,6 +23,8 @@ export type ApiClientOptions = {
   baseUrl?: string
   /** The current session's access token, or null when nobody is logged in. */
   getToken?: () => string | null
+  /** Called when the API refuses the session's token (expired or invalid). */
+  onUnauthorized?: () => void
 }
 
 export type ApiClient = {

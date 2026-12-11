@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { server } from '../test/server'
 import { ApiError, createApiClient } from './client'
 
@@ -119,5 +119,43 @@ describe('UI-08: the API client', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
+  })
+
+  test('ends the session when the API refuses the token that was sent', async () => {
+    const onUnauthorized = vi.fn()
+    server.use(
+      http.get('/api/events', () =>
+        HttpResponse.json(
+          { code: 'NOT_AUTHENTICATED', detail: 'The token has expired.' },
+          { status: 401 },
+        ),
+      ),
+    )
+
+    const error = await createApiClient({ getToken: () => 'expired', onUnauthorized })
+      .request('GET', '/api/events')
+      .catch((caught: unknown) => caught)
+
+    expect(onUnauthorized).toHaveBeenCalledOnce()
+    expect(error).toMatchObject({ status: 401, code: 'NOT_AUTHENTICATED' })
+  })
+
+  test('leaves the session alone when a request without a token gets 401 (a failed login)', async () => {
+    const onUnauthorized = vi.fn()
+    server.use(
+      http.post('/api/auth/login', () =>
+        HttpResponse.json(
+          { code: 'INVALID_CREDENTIALS', detail: 'Incorrect email or password.' },
+          { status: 401 },
+        ),
+      ),
+    )
+
+    const error = await createApiClient({ getToken: () => null, onUnauthorized })
+      .request('POST', '/api/auth/login', { email: 'a@example.com', password: 'wrong-pass' })
+      .catch((caught: unknown) => caught)
+
+    expect(onUnauthorized).not.toHaveBeenCalled()
+    expect(error).toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' })
   })
 })
