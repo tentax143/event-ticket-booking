@@ -1,6 +1,7 @@
 # Event Ticket Booking System
 
 [![CI](https://github.com/tentax143/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/tentax143/event-ticket-booking/actions/workflows/ci.yml)
+[![Deploy](https://github.com/tentax143/event-ticket-booking/actions/workflows/deploy.yml/badge.svg)](https://github.com/tentax143/event-ticket-booking/actions/workflows/deploy.yml)
 
 A full-stack web app for finding and booking tickets to concerts, conferences, sports and theatre.
 It was built test-first for the Incubyte "TDD Kata: Event Ticket Booking System" by
@@ -434,6 +435,8 @@ From the reports in [docs/test-report/](docs/test-report/), regenerated after th
    the API's logs), then runs `docker image prune -f`.
 3. Deploys run one at a time, in order. Deploy can also be started by hand (`workflow_dispatch`),
    but only for `main`.
+4. Each deploy is recorded under the repository's **production** environment (Deployments on the
+   repository page), with a link to https://tentax-tickets.duckdns.org.
 
 ### Why the runner never runs for pull requests
 
