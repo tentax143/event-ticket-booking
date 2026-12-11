@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import timedelta
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -109,3 +110,51 @@ def test_booking_one_seat_more_than_is_left_changes_nothing(
     assert_insufficient_seats(book(client, user_token, event["id"], tickets=6))
     assert seats_available(app, event["id"]) == 5
     assert booking_count(app) == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param({"tickets": 0}, id="zero"),
+        pytest.param({"tickets": -1}, id="negative"),
+        pytest.param({"tickets": 2.0}, id="float"),
+        pytest.param({"tickets": "2"}, id="string"),
+        pytest.param({"tickets": True}, id="boolean"),
+        pytest.param({"tickets": 2.5}, id="fraction"),
+        pytest.param({"tickets": None}, id="null"),
+        pytest.param({}, id="missing"),
+        pytest.param({"tickets": 100_001}, id="above-max-seats"),
+        pytest.param({"tickets": 2, "user_id": 1}, id="unknown-field"),
+    ],
+)
+def test_tickets_must_be_a_whole_number_from_1_to_the_seat_limit(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    make_event: Callable[..., dict],
+    body: dict,
+) -> None:
+    """BK-04/05/06: a 400 for anything else; seats are unchanged and no booking is stored.
+
+    100 001 can never succeed, as no event holds more than MAX_SEATS (100 000), so it is a 400
+    rather than an INSUFFICIENT_SEATS 409. An unknown field such as user_id is refused too.
+    """
+    event = make_event(seats_available=100_000)
+
+    response = client.post(
+        f"{EVENTS_URL}/{event['id']}/book", json=body, headers=auth_header(user_token)
+    )
+
+    assert response.status_code == 400, response.text
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert seats_available(app, event["id"]) == 100_000
+    assert booking_count(app) == 0
+
+
+def test_booking_the_seat_limit_at_once_is_allowed(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """BK-06: the bound itself, MAX_SEATS tickets, is valid input."""
+    event = make_event(seats_available=100_000)
+
+    assert book(client, user_token, event["id"], tickets=100_000).status_code == 201
