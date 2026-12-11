@@ -1,14 +1,24 @@
 """Request and response bodies for bookings."""
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.limits import MAX_SEATS
+
+# BK-04/05/06 + PLAN §8.10: a JSON integer (strict, so 2.0, "2" and true are refused) of at least
+# one ticket and at most MAX_SEATS, which no event can exceed.
+TicketCount = Annotated[int, Field(strict=True, ge=1, le=MAX_SEATS)]
 
 
 class BookingCreate(BaseModel):
     """Body of POST /api/events/{id}/book."""
 
-    tickets: int
+    # Unknown fields (such as a user_id) are an error: the booker is always the caller.
+    model_config = ConfigDict(extra="forbid")
+
+    tickets: TicketCount
 
 
 class EventSummary(BaseModel):
