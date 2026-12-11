@@ -56,8 +56,8 @@ PricePaise = Annotated[int, Field(strict=True, ge=0, le=MAX_PRICE_PAISE)]
 SeatCount = Annotated[int, Field(strict=True, ge=0, le=MAX_SEATS)]
 
 
-class EventCreate(BaseModel):
-    """Body of POST /api/events."""
+class EventDetails(BaseModel):
+    """The fields an admin sets when creating an event and may replace later (UPD-01)."""
 
     # EVT-03: unknown fields (such as a client-supplied id) are an error, never silently dropped.
     model_config = ConfigDict(extra="forbid")
@@ -68,7 +68,20 @@ class EventCreate(BaseModel):
     category: Category
     starts_at: UTCInstant
     ticket_price_paise: PricePaise
+
+
+class EventCreate(EventDetails):
+    """Body of POST /api/events: the details plus the initial number of seats."""
+
     seats_available: SeatCount
+
+
+class EventUpdate(EventDetails):
+    """Body of PUT /api/events/{id}.
+
+    There is no seats_available: seats change only by booking, cancelling and add-seats
+    (PLAN §8.5), so sending it is an unknown field (400).
+    """
 
 
 class EventResponse(BaseModel):

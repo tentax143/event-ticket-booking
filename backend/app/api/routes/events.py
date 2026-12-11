@@ -5,9 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep
+from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep, SessionDep
 from app.models import Event
-from app.schemas.event import EventCreate, EventResponse, EventSearchParams
+from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -33,3 +33,13 @@ def search_events(
 def list_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Event]:
     """LIST-01/05: any logged-in user (admins too, ROLE-04) lists upcoming events."""
     return events.list_upcoming()
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(event_id: int, payload: EventUpdate, session: SessionDep) -> Event:
+    """UPD-01: replace an event's editable fields."""
+    event = session.get(Event, event_id)
+    for field, value in payload.model_dump().items():
+        setattr(event, field, value)
+    session.commit()
+    return event
