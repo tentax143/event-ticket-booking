@@ -7,7 +7,7 @@ so importing this module never requires secrets such as ``JWT_SECRET``.
 from fastapi import FastAPI
 
 from app.api.errors import register_exception_handlers
-from app.api.routes import auth, health
+from app.api.routes import auth, events, health
 from app.core.config import Settings
 from app.db.session import create_db_engine, create_session_factory
 
@@ -24,4 +24,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(events.router)
     return app
