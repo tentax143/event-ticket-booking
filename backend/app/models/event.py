@@ -1,12 +1,23 @@
 """Events that tickets can be booked for."""
 
 from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import BigInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.types import UTCDateTime
+
+
+class Category(StrEnum):
+    """The fixed list of event categories (PLAN §8.12), stored as the plain string value."""
+
+    CONCERT = "concert"
+    CONFERENCE = "conference"
+    SPORTS = "sports"
+    THEATRE = "theatre"
+    OTHER = "other"
 
 
 class Event(Base):

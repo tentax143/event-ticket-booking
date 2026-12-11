@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 
+from app.models import Category
+
 # EVT-02: 3-20 ASCII letters, digits or hyphens, not starting with a hyphen. The format is checked
 # on the trimmed input *before* upper-casing ("ß-rock".upper() would become "SS-ROCK"), then the
 # code is upper-cased because codes are case-insensitive.
@@ -28,7 +30,7 @@ class EventCreate(BaseModel):
     code: EventCode
     name: EventText
     venue: EventText
-    category: str
+    category: Category
     starts_at: datetime
     ticket_price_paise: int
     seats_available: int
