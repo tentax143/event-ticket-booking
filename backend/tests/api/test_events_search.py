@@ -178,3 +178,35 @@ def test_an_invalid_filter_value_answers_400_naming_the_field(
 ) -> None:
     """SRCH-08: unknown category, a price that is not a whole number >= 0, a date without offset."""
     assert_bad_search(client, user_token, query, field)
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [
+        pytest.param("price_min=3001&price_max=3000", "price_max", id="price-min-above-max"),
+        pytest.param(
+            "date_from=2027-02-02T00:00:00Z&date_to=2027-02-01T00:00:00Z",
+            "date_to",
+            id="dates-reversed",
+        ),
+        pytest.param(
+            "date_from=2027-02-01T05:30:00%2B05:30&date_to=2027-02-01T00:00:00Z",
+            "date_to",
+            id="dates-equal-as-instants",
+        ),
+    ],
+)
+def test_an_empty_range_answers_400(
+    client: TestClient, user_token: str, query: str, field: str
+) -> None:
+    """SRCH-08: price_min > price_max, or date_from >= date_to (the half-open range is empty)."""
+    assert_bad_search(client, user_token, query, field)
+
+
+def test_a_range_of_one_price_is_allowed(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """SRCH-05/08: price_min == price_max is a valid, inclusive range."""
+    make_event(code="EXACT-1", ticket_price_paise=3000)
+
+    assert codes(search(client, user_token, "price_min=3000&price_max=3000")) == ["EXACT-1"]
