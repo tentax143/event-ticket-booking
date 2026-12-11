@@ -113,3 +113,18 @@ def test_registration_fields_at_their_limits_are_accepted(
     response = client.post(REGISTER_URL, json={**VALID_USER, **overrides})
 
     assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "privileged_field",
+    [pytest.param({"role": "admin"}, id="role"), pytest.param({"is_admin": True}, id="is_admin")],
+)
+def test_registration_cannot_create_an_admin(
+    app: FastAPI, client: TestClient, privileged_field: dict
+) -> None:
+    """AUTH-04: unknown fields such as role/is_admin are rejected outright; no user is created."""
+    response = client.post(REGISTER_URL, json={**VALID_USER, **privileged_field})
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert count_users(app) == 0
