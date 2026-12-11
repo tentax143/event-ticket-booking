@@ -72,7 +72,7 @@ describe('UI-05: the booking dialog', () => {
     server.use(
       http.post('/api/events/:id/book', async ({ request, params }) => {
         sent = { id: params.id, body: await request.json() }
-        return HttpResponse.json({ id: 9, tickets: 3 }, { status: 201 })
+        return HttpResponse.json({ id: 9, event_id: 42, tickets: 3 }, { status: 201 })
       }),
     )
     const { user, tickets } = await openDialog()

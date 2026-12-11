@@ -20,3 +20,21 @@ export type Event = {
   ticket_price_paise: number
   seats_available: number
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled'
+
+/** The event a booking is for, as embedded in the booking (MY-03). */
+export type EventSummary = Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category' | 'starts_at'>
+
+export type Booking = {
+  id: number
+  event_id: number
+  user_id: number
+  tickets: number
+  unit_price_paise: number
+  total_price_paise: number
+  status: BookingStatus
+  booked_at: string
+  cancelled_at: string | null
+  event: EventSummary
+}

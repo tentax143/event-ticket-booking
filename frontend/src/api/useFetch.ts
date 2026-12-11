@@ -27,6 +27,14 @@ export function useFetch<T>(path: string) {
   }, [api, path, key])
 
   const reload = useCallback(() => setAttempt((count) => count + 1), [])
+  /** Changes loaded data in place, e.g. after an action whose effect is known. */
+  const update = useCallback((change: (data: T) => T) => {
+    setResult((latest) =>
+      latest?.state.status === 'ready'
+        ? { key: latest.key, state: { status: 'ready', data: change(latest.state.data) } }
+        : latest,
+    )
+  }, [])
   const state: FetchState<T> = result?.key === key ? result.state : { status: 'loading' }
-  return { state, reload }
+  return { state, reload, update }
 }
