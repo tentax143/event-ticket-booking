@@ -1,0 +1,22 @@
+"""FastAPI application factory."""
+
+from fastapi import FastAPI
+
+from app.core.config import Settings
+from app.db.session import create_db_engine, create_session_factory
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build the API. Tests pass their own settings, such as a temporary database."""
+    settings = settings or Settings()
+    engine = create_db_engine(settings.database_url)
+
+    app = FastAPI(title="Event Ticket Booking API", version="0.1.0")
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    return app
+
+
+# Entry point for `uvicorn app.main:app`. The engine connects lazily, so importing is cheap.
+app = create_app()
