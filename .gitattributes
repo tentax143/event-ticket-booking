@@ -15,3 +15,6 @@
 *.ico binary
 *.webp binary
 *.pdf binary
+
+# Raw AI chat history (prompts/): stored byte for byte, never normalised.
+prompts/** -text
