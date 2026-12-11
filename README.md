@@ -570,4 +570,7 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
 - GitHub shows a user called `ai` as a co-contributor only because the brief's example address
   `AI@users.noreply.github.com` belongs to that GitHub account. It is not a person who worked on
   this project.
-- The raw AI chat history is in [`prompts/`](prompts/), added at the end.
+- [`prompts/`](prompts/) contains the raw transcripts of every Claude Code session used in this
+  repository, including the first, aborted kickoff session and the subagent and workflow
+  transcripts. How the separate general-purpose assistant's history is provided is described in
+  [prompts/INDEX.md](prompts/INDEX.md).
