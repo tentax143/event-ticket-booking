@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { makeEvent } from '../../test/fixtures'
 import { renderLoggedIn } from '../../test/render'
@@ -56,5 +56,21 @@ describe('UI-03: search and filter', () => {
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     expect(await screen.findByRole('article', { name: 'Rock Night' })).toBeInTheDocument()
     expect(screen.getByLabelText('Venue')).toHaveValue('')
+  })
+
+  test('shows the loading state, not the previous results, while a search runs', async () => {
+    server.use(
+      http.get('/api/events', () => HttpResponse.json([makeEvent()])),
+      http.get('/api/events/search', () => delay('infinite')),
+    )
+    const user = userEvent.setup()
+    renderLoggedIn('/')
+    await screen.findByRole('article', { name: 'Rock Night' })
+
+    await user.type(screen.getByLabelText('Name'), 'jazz')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('Loading events…')).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'Rock Night' })).not.toBeInTheDocument()
   })
 })
