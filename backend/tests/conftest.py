@@ -39,9 +39,9 @@ def clock() -> FixedClock:
 
 
 @pytest.fixture
-def app(settings: Settings) -> Iterator[FastAPI]:
-    """A new app on an empty database, so no state leaks between tests."""
-    application = create_app(settings, password_hasher=FAST_PASSWORD_HASHER)
+def app(settings: Settings, clock: FixedClock) -> Iterator[FastAPI]:
+    """A new app on an empty database with the fixed clock, so no state leaks between tests."""
+    application = create_app(settings, password_hasher=FAST_PASSWORD_HASHER, clock=clock)
     # A no-op on a new SQLite file; on a shared PostgreSQL database it clears the previous test.
     Base.metadata.drop_all(application.state.engine)
     Base.metadata.create_all(application.state.engine)

@@ -9,18 +9,21 @@ from pwdlib import PasswordHash
 
 from app.api.errors import register_exception_handlers
 from app.api.routes import auth, events, health
+from app.core.clock import Clock, SystemClock
 from app.core.config import Settings
 from app.core.security import default_password_hasher
 from app.db.session import create_db_engine, create_session_factory
 
 
 def create_app(
-    settings: Settings | None = None, password_hasher: PasswordHash | None = None
+    settings: Settings | None = None,
+    password_hasher: PasswordHash | None = None,
+    clock: Clock | None = None,
 ) -> FastAPI:
     """Build the API.
 
-    Tests pass their own settings (such as a temporary database) and a cheap password hasher;
-    production uses the default Argon2 parameters.
+    Tests pass their own settings (such as a temporary database), a cheap password hasher and a
+    fixed clock; production uses the default Argon2 parameters and the system clock.
     """
     settings = settings or Settings()
     engine = create_db_engine(settings.database_url)
@@ -30,6 +33,7 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.password_hasher = password_hasher or default_password_hasher()
+    app.state.clock = clock or SystemClock()
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)

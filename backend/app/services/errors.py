@@ -15,6 +15,19 @@ class DomainError(Exception):
         self.message = message
 
 
+class InvalidInputError(DomainError):
+    """A value is invalid in a way only the service can tell (for example, against the clock).
+
+    It is reported exactly like a schema validation error: 400 VALIDATION_ERROR with the field.
+    """
+
+    code = "VALIDATION_ERROR"
+
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
 class AuthenticationError(DomainError):
     """The caller could not be identified: bad credentials or a missing/invalid token."""
 

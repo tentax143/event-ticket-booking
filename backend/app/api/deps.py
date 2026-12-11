@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.clock import Clock
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
@@ -23,6 +24,14 @@ def get_session(request: Request) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_clock(request: Request) -> Clock:
+    """The domain clock the app was built with (a FixedClock in tests)."""
+    return request.app.state.clock
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]
 
 
 def get_auth_service(request: Request, session: SessionDep) -> AuthService:

@@ -12,6 +12,7 @@ from app.services.errors import (
     AuthenticationError,
     ConflictError,
     DomainError,
+    InvalidInputError,
     PermissionDeniedError,
 )
 
@@ -21,6 +22,7 @@ _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
 # Which HTTP status each kind of domain error becomes. Subclasses inherit their parent's status,
 # so a new rule only needs a new error class, not a new handler.
 _STATUS_BY_ERROR_KIND: dict[type[DomainError], int] = {
+    InvalidInputError: status.HTTP_400_BAD_REQUEST,
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     ConflictError: status.HTTP_409_CONFLICT,
@@ -49,14 +51,17 @@ def _handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
     """A refused business rule becomes its mapped status with the error's code and message.
 
     Every 401 carries ``WWW-Authenticate: Bearer`` (AUTH-09), as HTTP requires for that status.
+    An InvalidInputError has the same shape as a schema validation error, ``errors`` included.
     """
     status_code = _status_for(exc)
     headers = (
         {"WWW-Authenticate": "Bearer"} if status_code == status.HTTP_401_UNAUTHORIZED else None
     )
-    return JSONResponse(
-        status_code=status_code, content={"code": exc.code, "detail": exc.message}, headers=headers
-    )
+    content: dict[str, object] = {"code": exc.code, "detail": exc.message}
+    if isinstance(exc, InvalidInputError):
+        content["detail"] = f"{exc.field}: {exc.message}"
+        content["errors"] = [{"field": exc.field, "message": exc.message}]
+    return JSONResponse(status_code=status_code, content=content, headers=headers)
 
 
 def _status_for(exc: DomainError) -> int:
