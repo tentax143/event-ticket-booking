@@ -9,23 +9,26 @@ import sys
 from collections.abc import Sequence
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, EmailStr, ValidationError
 
 from app.core.config import DatabaseSettings
 from app.core.security import hash_password
 from app.db.session import create_db_engine, create_session_factory
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth import normalise_email
+from app.schemas.auth import Password, PersonName, normalise_email
 
 
 class AdminSettings(DatabaseSettings):
-    """What ``create-admin`` reads. It needs no JWT secret, so it can run before the API starts."""
+    """What ``create-admin`` reads. It needs no JWT secret, so it can run before the API starts.
 
-    # Normalised like a registration email, so a case variant still finds the same account.
-    admin_email: Annotated[str, AfterValidator(normalise_email)]
-    admin_password: str
-    admin_name: str = "Admin"
+    The values obey the registration rules (AUTH-03), so the admin can never get a weak password.
+    The email is normalised like a registration email, so a case variant finds the same account.
+    """
+
+    admin_email: Annotated[EmailStr, AfterValidator(normalise_email)]
+    admin_password: Password
+    admin_name: PersonName = "Admin"
 
 
 def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> int:
@@ -37,7 +40,19 @@ def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> in
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("create-admin", help="create the admin account from ADMIN_EMAIL")
     parser.parse_args(argv)
-    return _create_admin(AdminSettings(_env_file=env_file))
+    try:
+        settings = AdminSettings(_env_file=env_file)
+    except ValidationError as exc:
+        _report_invalid_settings(exc)
+        return 2
+    return _create_admin(settings)
+
+
+def _report_invalid_settings(exc: ValidationError) -> None:
+    """Explain each bad setting on stderr by its environment variable, e.g. ``ADMIN_EMAIL``."""
+    for error in exc.errors():
+        variable = str(error["loc"][0]).upper() if error["loc"] else "settings"
+        print(f"Invalid configuration: {variable}: {error['msg']}", file=sys.stderr)
 
 
 def _create_admin(settings: AdminSettings) -> int:
