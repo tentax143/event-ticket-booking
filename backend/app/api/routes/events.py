@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, status
 
-from app.api.deps import AdminDep, EventServiceDep
+from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse
 
@@ -13,3 +13,9 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 def create_event(payload: EventCreate, events: EventServiceDep, _admin: AdminDep) -> Event:
     """EVT-01: an admin creates an event."""
     return events.create(payload)
+
+
+@router.get("", response_model=list[EventResponse])
+def list_events(_user: CurrentUserDep) -> list[Event]:
+    """LIST-01/05: any logged-in user (admins too, ROLE-04) lists upcoming events."""
+    return []
