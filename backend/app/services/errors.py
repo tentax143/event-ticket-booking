@@ -63,6 +63,15 @@ class AdminRequiredError(PermissionDeniedError):
         super().__init__("Only administrators can do this.")
 
 
+class NotBookingOwnerError(PermissionDeniedError):
+    """CAN-02: only the user who made a booking may cancel it (admins included, PLAN §8.11)."""
+
+    code = "NOT_BOOKING_OWNER"
+
+    def __init__(self) -> None:
+        super().__init__("Only the person who made this booking can cancel it.")
+
+
 class NotFoundError(DomainError):
     """The resource the request names does not exist."""
 

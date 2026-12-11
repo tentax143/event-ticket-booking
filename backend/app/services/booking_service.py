@@ -8,7 +8,11 @@ from app.core.clock import Clock
 from app.models import Booking, BookingStatus, User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
-from app.services.errors import EventAlreadyStartedError, InsufficientSeatsError
+from app.services.errors import (
+    EventAlreadyStartedError,
+    InsufficientSeatsError,
+    NotBookingOwnerError,
+)
 from app.services.event_service import require_event
 
 
@@ -34,6 +38,8 @@ class BookingService:
     def cancel(self, booking_id: int, user: User) -> Booking:
         """CAN-01: cancel the whole booking and give its seats back to the event."""
         booking = self._bookings.get(booking_id)
+        if booking.user_id != user.id:
+            raise NotBookingOwnerError()
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_at = self._clock.now()
         booking.event.seats_available += booking.tickets
