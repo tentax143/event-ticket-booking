@@ -13,6 +13,9 @@ Password = Annotated[str, Field(min_length=8, max_length=128)]
 class RegisterRequest(BaseModel):
     """Body of POST /api/auth/register."""
 
+    # AUTH-04: unknown fields such as "role" are an error, so nobody can sign up as an admin.
+    model_config = ConfigDict(extra="forbid")
+
     name: PersonName
     email: EmailStr
     password: Password
