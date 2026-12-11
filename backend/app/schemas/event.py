@@ -75,11 +75,11 @@ class EventSearchParams(BaseModel):
 
     name: str | None = None
     venue: str | None = None
-    category: str | None = None
-    date_from: datetime | None = None
-    date_to: datetime | None = None
-    price_min: int | None = None
-    price_max: int | None = None
+    category: Category | None = None
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
+    price_min: Annotated[int, Field(ge=0)] | None = None
+    price_max: Annotated[int, Field(ge=0)] | None = None
 
     @model_validator(mode="before")
     @classmethod
