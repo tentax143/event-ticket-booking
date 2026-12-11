@@ -15,6 +15,10 @@ EventCode = Annotated[
 ]
 
 
+# EVT-03: 1 to 200 characters once surrounding spaces are trimmed.
+EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
@@ -22,8 +26,8 @@ class EventCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     code: EventCode
-    name: str
-    venue: str
+    name: EventText
+    venue: EventText
     category: str
     starts_at: datetime
     ticket_price_paise: int
