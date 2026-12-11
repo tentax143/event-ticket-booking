@@ -43,12 +43,17 @@ export function SearchForm({
     <form
       onSubmit={submit}
       aria-label="Search events"
-      className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
+      className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
     >
-      <TextField label="Name" {...field('name')} />
-      <TextField label="Venue" {...field('venue')} />
-      <SelectField label="Category" options={categoryOptions} {...field('category')} />
-      <div className="grid grid-cols-2 gap-3">
+      <TextField label="Name" className="lg:col-span-2" {...field('name')} />
+      <TextField label="Venue" className="lg:col-span-2" {...field('venue')} />
+      <SelectField
+        label="Category"
+        className="lg:col-span-2"
+        options={categoryOptions}
+        {...field('category')}
+      />
+      <div className="grid grid-cols-2 gap-3 lg:col-span-2">
         <TextField label="From" type="date" {...field('dateFrom')} />
         <TextField label="To" type="date" {...field('dateTo')} />
       </div>
