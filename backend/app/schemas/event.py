@@ -18,6 +18,9 @@ EventCode = Annotated[
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
+    # EVT-03: unknown fields (such as a client-supplied id) are an error, never silently dropped.
+    model_config = ConfigDict(extra="forbid")
+
     code: EventCode
     name: str
     venue: str
