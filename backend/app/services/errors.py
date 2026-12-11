@@ -98,6 +98,15 @@ class EventCodeTakenError(ConflictError):
         super().__init__("Another event already uses this code.")
 
 
+class InsufficientSeatsError(ConflictError):
+    """BK-02, BK-03: the event has fewer seats left than the booking asks for."""
+
+    code = "INSUFFICIENT_SEATS"
+
+    def __init__(self) -> None:
+        super().__init__("Not enough seats are left for this booking.")
+
+
 class EmailBelongsToUserError(ConflictError):
     """ROLE-03: the admin email belongs to a normal user, who is never promoted."""
 
