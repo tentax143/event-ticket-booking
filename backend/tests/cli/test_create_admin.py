@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.cli import main
 from app.core.config import Settings
-from tests.support import ADMIN, auth_header, login, user_rows
+from tests.support import ADMIN, ALICE, auth_header, login, register, user_rows
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -89,3 +89,24 @@ def test_rerunning_for_an_existing_admin_changes_nothing_and_exits_0(
 
     assert user_rows(app) == before
     assert login(client, ADMIN)
+
+
+def test_create_admin_refuses_to_promote_an_existing_normal_user(
+    app: FastAPI,
+    client: TestClient,
+    admin_env: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """ROLE-03: an email that belongs to a normal user aborts with exit 1 and changes nothing.
+
+    Otherwise whoever registered that email first would silently become an admin.
+    """
+    register(client)
+    before = user_rows(app)
+    admin_env.setenv("ADMIN_EMAIL", ALICE["email"])
+
+    exit_code = create_admin()
+
+    assert exit_code == 1
+    assert user_rows(app) == before
+    assert ALICE["email"] in capsys.readouterr().err
