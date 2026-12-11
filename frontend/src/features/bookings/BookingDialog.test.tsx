@@ -7,7 +7,9 @@ import { renderLoggedIn } from '../../test/render'
 import { server } from '../../test/server'
 
 async function openDialog() {
-  server.use(http.get('/api/events', () => HttpResponse.json([makeEvent({ seats_available: 5 })])))
+  server.use(
+    http.get('/api/events', () => HttpResponse.json([makeEvent({ id: 42, seats_available: 5 })])),
+  )
   const user = userEvent.setup()
   renderLoggedIn('/')
   const card = await screen.findByRole('article', { name: 'Rock Night' })
@@ -63,5 +65,42 @@ describe('UI-05: the booking dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('books the tickets, closes, confirms and updates the seats left', async () => {
+    let sent: unknown = null
+    server.use(
+      http.post('/api/events/:id/book', async ({ request, params }) => {
+        sent = { id: params.id, body: await request.json() }
+        return HttpResponse.json({ id: 9, tickets: 3 }, { status: 201 })
+      }),
+    )
+    const { user, tickets } = await openDialog()
+    await user.clear(tickets)
+    await user.type(tickets, '3')
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
+
+    expect(await screen.findByText('Booked 3 tickets for Rock Night.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const card = screen.getByRole('article', { name: 'Rock Night' })
+    expect(within(card).getByText('2 seats left')).toBeInTheDocument()
+    expect(sent).toEqual({ id: '42', body: { tickets: 3 } })
+  })
+
+  test('shows a refusal from the API in the dialog and keeps it open', async () => {
+    server.use(
+      http.post('/api/events/:id/book', () =>
+        HttpResponse.json(
+          { code: 'INSUFFICIENT_SEATS', detail: 'Only 2 seats are left.' },
+          { status: 409 },
+        ),
+      ),
+    )
+    const { user, dialog } = await openDialog()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm booking' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only 2 seats are left.')
+    expect(screen.getByRole('dialog', { name: 'Book Rock Night' })).toBeInTheDocument()
   })
 })
