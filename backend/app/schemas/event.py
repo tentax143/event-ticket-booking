@@ -1,6 +1,6 @@
 """Request and response bodies for the event endpoints."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, StringConstraints
@@ -21,6 +21,11 @@ EventCode = Annotated[
 EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
+# EVT-03 + PLAN §8.1: an explicit offset (Z or +05:30) is required, so the start is one exact
+# instant; it is then converted to UTC, the zone every stored and returned time uses.
+StartTime = Annotated[AwareDatetime, AfterValidator(lambda moment: moment.astimezone(UTC))]
+
+
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
@@ -31,8 +36,7 @@ class EventCreate(BaseModel):
     name: EventText
     venue: EventText
     category: Category
-    # EVT-03: an explicit offset (Z or +05:30) is required, so the start is one exact instant.
-    starts_at: AwareDatetime
+    starts_at: StartTime
     ticket_price_paise: int
     seats_available: int
 
