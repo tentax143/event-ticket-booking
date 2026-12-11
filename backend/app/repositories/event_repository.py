@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Booking, Event
@@ -38,6 +38,31 @@ class EventRepository:
             .order_by(Event.starts_at, Event.id)
         )
         return self._session.scalars(query).all()
+
+    def try_reserve_seats(self, event_id: int, seats: int, now: datetime) -> int | None:
+        """Take ``seats`` from an upcoming event that has them, in one conditional statement.
+
+        CONC-01/03: the check and the decrement happen together in the database, so concurrent
+        bookings can never both spend the same seat. Returns the ticket price read from the same
+        row version, or None when no row matched (unknown, started, or too few seats).
+        """
+        reserve = (
+            update(Event)
+            .where(Event.id == event_id, Event.seats_available >= seats, Event.starts_at > now)
+            .values(seats_available=Event.seats_available - seats)
+            .returning(Event.ticket_price_paise)
+        )
+        return self._session.execute(reserve).scalar_one_or_none()
+
+    def add_seats(self, event_id: int, seats: int) -> Event | None:
+        """Add ``seats`` to the stored count in one statement (CONC-03); the updated event."""
+        add = (
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+            .returning(Event)
+        )
+        return self._session.scalars(add).one_or_none()
 
     def has_bookings(self, event: Event) -> bool:
         """Whether any booking, confirmed or cancelled, refers to ``event``."""

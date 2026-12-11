@@ -2,11 +2,10 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import Booking, BookingStatus, Event, User
+from app.models import Booking, BookingStatus, User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.services.errors import (
@@ -52,43 +51,23 @@ class BookingService:
             raise EventAlreadyStartedError()
         # CONC-03: the status flips only from confirmed, and the seats are added to the stored
         # count, each in one statement, so a cancel never overwrites a concurrent change.
-        flip = (
-            update(Booking)
-            .where(Booking.id == booking.id, Booking.status == BookingStatus.CONFIRMED)
-            .values(status=BookingStatus.CANCELLED, cancelled_at=now)
-        )
-        if self._session.execute(flip).rowcount == 0:
+        if not self._bookings.mark_cancelled(booking, now):
             raise BookingAlreadyCancelledError()  # another cancel of it committed first
-        give_back = (
-            update(Event)
-            .where(Event.id == booking.event_id)
-            .values(seats_available=Event.seats_available + booking.tickets)
-        )
-        self._session.execute(give_back)
+        self._events.add_seats(booking.event_id, booking.tickets)
         self._session.commit()
         return booking
 
     def book(self, event_id: int, user: User, tickets: int) -> Booking:
         """BK-01: take ``tickets`` seats and record a confirmed booking at today's price.
 
-        Checks run in the order PLAN §3.0 gives: unknown event 404 (BK-08), then started 409,
-        which wins over sold out (BK-07), then too few seats 409 (BK-02/03). The seat count and
-        the booking change in one commit.
-
-        This is the plain read-check-write the Slice 8 plan asks for; two concurrent bookings can
-        both pass the check. Slice 12 (CONC-01) replaces it with one conditional UPDATE.
+        The seats are taken by one conditional statement (CONC-01/03), so concurrent bookings
+        never oversell. Only when it takes nothing is the event re-read, to answer in the order
+        PLAN §3.11 gives: unknown event 404 (BK-08), then started 409, which wins over sold out
+        (BK-07), then too few seats 409 (BK-02/03). The seats and the booking commit together.
         """
         now = self._clock.now()
-        # CONC-03: one conditional statement takes the seats, so two bookings can never both
-        # spend the same seat; RETURNING gives the price from the same row version.
-        reserve = (
-            update(Event)
-            .where(Event.id == event_id, Event.seats_available >= tickets, Event.starts_at > now)
-            .values(seats_available=Event.seats_available - tickets)
-            .returning(Event.ticket_price_paise)
-        )
-        price = self._session.execute(reserve).scalar_one_or_none()
-        if price is None:
+        price = self._events.try_reserve_seats(event_id, tickets, now)
+        if price is None:  # nothing reserved: re-read the event to say why
             event = require_event(self._events, event_id)
             if event.has_started(now):
                 raise EventAlreadyStartedError()

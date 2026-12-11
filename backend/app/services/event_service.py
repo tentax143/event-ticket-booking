@@ -2,7 +2,6 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
@@ -70,16 +69,10 @@ class EventService:
     def add_seats(self, event_id: int, seats: int) -> Event:
         """SEAT-01: grow the event's seats_available by ``seats``.
 
-        CONC-03: one statement adds to the stored count, so concurrent bookings and cancels are
-        never overwritten; RETURNING gives back the updated event.
+        The repository adds to the stored count in one statement (CONC-03), so concurrent
+        bookings and cancels are never overwritten.
         """
-        add = (
-            update(Event)
-            .where(Event.id == event_id)
-            .values(seats_available=Event.seats_available + seats)
-            .returning(Event)
-        )
-        event = self._session.scalars(add).one_or_none()
+        event = self._events.add_seats(event_id, seats)
         if event is None:
             raise EventNotFoundError()
         self._session.commit()

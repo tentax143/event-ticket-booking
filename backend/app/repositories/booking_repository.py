@@ -1,11 +1,12 @@
 """Persistence for bookings. Queries only; business rules live in the services."""
 
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Booking
+from app.models import Booking, BookingStatus
 
 
 class BookingRepository:
@@ -31,6 +32,18 @@ class BookingRepository:
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         )
         return self._session.scalars(query).all()
+
+    def mark_cancelled(self, booking: Booking, at: datetime) -> bool:
+        """Flip a confirmed booking to cancelled in one conditional statement (CONC-03).
+
+        False when it was not confirmed any more, i.e. a concurrent cancel committed first.
+        """
+        flip = (
+            update(Booking)
+            .where(Booking.id == booking.id, Booking.status == BookingStatus.CONFIRMED)
+            .values(status=BookingStatus.CANCELLED, cancelled_at=at)
+        )
+        return self._session.execute(flip).rowcount == 1
 
     def add(self, booking: Booking) -> Booking:
         """Stage a new booking and flush so it gets its id."""
