@@ -35,6 +35,8 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Lets tests import shared helpers as `tests.support`.
+pythonpath = ["."]
 addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
