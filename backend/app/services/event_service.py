@@ -45,8 +45,10 @@ class EventService:
         category: str | None = None,
         date_from: datetime | None = None,
         date_to: datetime | None = None,
+        price_min: int | None = None,
+        price_max: int | None = None,
     ) -> Sequence[Event]:
-        """SRCH-01/03/04/07: upcoming events filtered by name, venue, category and dates."""
+        """SRCH-01/03/04/05/07: upcoming events filtered by every criterion given."""
         return self._events.search_starting_after(
             self._clock.now(),
             name=name.strip() if name else None,
@@ -54,6 +56,8 @@ class EventService:
             category=category,
             date_from=date_from,
             date_to=date_to,
+            price_min=price_min,
+            price_max=price_max,
         )
 
     def _check_start(self, data: EventCreate) -> None:

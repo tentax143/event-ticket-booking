@@ -28,10 +28,18 @@ def search_events(
     category: str | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
+    price_min: int | None = None,
+    price_max: int | None = None,
 ) -> Sequence[Event]:
-    """SRCH-01/03/04/06/07/09: search the upcoming events."""
+    """SRCH-01/03/04/05/06/07/09: search the upcoming events."""
     return events.search(
-        name=name, venue=venue, category=category, date_from=date_from, date_to=date_to
+        name=name,
+        venue=venue,
+        category=category,
+        date_from=date_from,
+        date_to=date_to,
+        price_min=price_min,
+        price_max=price_max,
     )
 
 

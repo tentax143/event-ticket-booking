@@ -35,11 +35,14 @@ class EventRepository:
         category: str | None,
         date_from: datetime | None,
         date_to: datetime | None,
+        price_min: int | None,
+        price_max: int | None,
     ) -> Sequence[Event]:
         """Upcoming events matching every filter given.
 
         Name and venue are case-insensitive substrings (SRCH-01); category matches exactly
-        (SRCH-03); the date range is half-open, date_from <= starts_at < date_to (SRCH-04).
+        (SRCH-03); the date range is half-open, date_from <= starts_at < date_to (SRCH-04); the
+        price range includes both bounds (SRCH-05).
         """
         query = select(Event).where(Event.starts_at > moment)
         if name:
@@ -52,6 +55,10 @@ class EventRepository:
             query = query.where(Event.starts_at >= date_from)
         if date_to:
             query = query.where(Event.starts_at < date_to)
+        if price_min is not None:
+            query = query.where(Event.ticket_price_paise >= price_min)
+        if price_max is not None:
+            query = query.where(Event.ticket_price_paise <= price_max)
         return self._session.scalars(query.order_by(Event.starts_at, Event.id)).all()
 
     def add(self, event: Event) -> Event:
