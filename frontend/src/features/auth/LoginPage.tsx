@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { messageOf } from '../../api/errors'
 import { useAuth } from '../../auth/useAuth'
 import { Alert } from '../../components/Alert'
@@ -10,6 +10,8 @@ import { AuthCard } from './AuthCard'
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  // ProtectedRoute passes the page the visitor wanted, so logging in can return them to it.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +23,7 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate('/', { replace: true })
+      navigate(from, { replace: true })
     } catch (caught) {
       setError(messageOf(caught))
     } finally {

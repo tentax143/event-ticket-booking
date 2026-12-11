@@ -3,7 +3,10 @@ import type { ApiClient } from '../api/client'
 import type { User } from '../api/types'
 
 export type Auth = {
+  /** The logged-in user, or null. */
   user: User | null
+  /** True while a stored token is being checked with /auth/me. */
+  restoring: boolean
   api: ApiClient
   login(email: string, password: string): Promise<void>
 }
