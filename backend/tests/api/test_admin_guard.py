@@ -1,8 +1,8 @@
 """Admin role guard (PLAN §3.2, ROLE-01/ROLE-02).
 
-ADMIN_ENDPOINTS grows as admin endpoints are built; POST /api/events/{id}/add-seats joins in
-Slice 9. Each body is one the endpoint would accept from an admin, so a refusal can only come
-from the guard, never from input validation. "{id}" is the id of an event that exists.
+ADMIN_ENDPOINTS lists every admin endpoint: create, update, delete and add-seats. Each body is
+one the endpoint would accept from an admin, so a refusal can only come from the guard, never
+from input validation. "{id}" is the id of an event that exists.
 """
 
 from collections.abc import Callable
@@ -19,6 +19,7 @@ ADMIN_ENDPOINTS = [
     pytest.param("POST", "/api/events", VALID_EVENT, id="create-event"),
     pytest.param("PUT", "/api/events/{id}", EVENT_DETAILS, id="update-event"),
     pytest.param("DELETE", "/api/events/{id}", None, id="delete-event"),
+    pytest.param("POST", "/api/events/{id}/add-seats", {"seats": 5}, id="add-seats"),
 ]
 
 

@@ -25,3 +25,10 @@ def test_an_admin_adds_seats_to_an_event(
     assert response.status_code == 200, response.text
     assert response.json() == {**event, "seats_available": 15}
     assert seats_available(app, event["id"]) == 15
+
+
+def test_adding_seats_to_an_unknown_event_answers_404(client: TestClient, admin_token: str) -> None:
+    """SEAT-03: no event has this id."""
+    response = add_seats(client, admin_token, 999, {"seats": 5})
+
+    assert (response.status_code, response.json()["code"]) == (404, "EVENT_NOT_FOUND")
