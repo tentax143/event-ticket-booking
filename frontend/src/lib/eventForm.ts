@@ -27,6 +27,27 @@ export type EventPayload = {
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>
 
+export const EMPTY_EVENT_FORM: EventFormValues = {
+  code: '',
+  name: '',
+  venue: '',
+  category: '',
+  startsAt: '',
+  price: '',
+  seats: '',
+}
+
+/** Which form field each API field name belongs to, for showing a 400's errors in place. */
+export const FORM_FIELD_OF: Record<string, keyof EventFormValues> = {
+  code: 'code',
+  name: 'name',
+  venue: 'venue',
+  category: 'category',
+  starts_at: 'startsAt',
+  ticket_price_paise: 'price',
+  seats_available: 'seats',
+}
+
 // The API's bounds (backend app/core/limits.py).
 const MAX_SEATS = 100_000
 const MAX_PRICE_PAISE = 10_000_000
