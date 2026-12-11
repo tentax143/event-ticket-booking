@@ -133,3 +133,40 @@ def test_a_case_variant_of_a_normal_users_email_is_still_refused(
 
     assert create_admin() == 1
     assert user_rows(app) == before
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        pytest.param("ADMIN_EMAIL", None, id="email-missing"),
+        pytest.param("ADMIN_EMAIL", "", id="email-blank"),
+        pytest.param("ADMIN_EMAIL", "not-an-email", id="email-invalid"),
+        pytest.param("ADMIN_PASSWORD", None, id="password-missing"),
+        pytest.param("ADMIN_PASSWORD", "x" * 7, id="password-too-short"),
+        pytest.param("ADMIN_PASSWORD", "x" * 129, id="password-too-long"),
+        pytest.param("ADMIN_NAME", "   ", id="name-blank"),
+    ],
+)
+def test_invalid_admin_settings_exit_2_naming_the_variable_and_create_nothing(
+    app: FastAPI,
+    client: TestClient,
+    admin_env: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
+    value: str | None,
+) -> None:
+    """ROLE-03 + AUTH-03: the admin's credentials obey the registration rules.
+
+    A missing or invalid value is a configuration error (exit 2) that names the variable, so the
+    admin can never get a weak password or an address nobody can log in with.
+    """
+    if value is None:
+        admin_env.delenv(variable)
+    else:
+        admin_env.setenv(variable, value)
+
+    exit_code = create_admin()
+
+    assert exit_code == 2
+    assert user_rows(app) == []
+    assert variable in capsys.readouterr().err
