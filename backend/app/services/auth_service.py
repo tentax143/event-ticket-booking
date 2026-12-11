@@ -6,10 +6,10 @@ import jwt
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
-from app.services.errors import EmailTakenError
+from app.services.errors import EmailTakenError, InvalidCredentialsError
 
 
 class AuthService:
@@ -36,8 +36,14 @@ class AuthService:
         return user
 
     def login(self, email: str, password: str) -> tuple[str, User]:
-        """AUTH-06: exchange correct credentials for a signed access token and the user."""
+        """AUTH-06: exchange correct credentials for a signed access token and the user.
+
+        AUTH-07: an unknown email and a wrong password raise the same error, so the response
+        never reveals which emails are registered.
+        """
         user = self._users.get_by_email(email)
+        if user is None or not verify_password(password, user.password_hash):
+            raise InvalidCredentialsError()
         expires_at = datetime.now(UTC) + timedelta(
             minutes=self._settings.access_token_expire_minutes
         )

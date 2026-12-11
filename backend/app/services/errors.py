@@ -15,6 +15,19 @@ class DomainError(Exception):
         self.message = message
 
 
+class AuthenticationError(DomainError):
+    """The caller could not be identified: bad credentials or a missing/invalid token."""
+
+
+class InvalidCredentialsError(AuthenticationError):
+    """AUTH-07: wrong password or unknown email; deliberately does not say which."""
+
+    code = "INVALID_CREDENTIALS"
+
+    def __init__(self) -> None:
+        super().__init__("Incorrect email or password.")
+
+
 class ConflictError(DomainError):
     """The request is valid but conflicts with the current state of a resource."""
 
