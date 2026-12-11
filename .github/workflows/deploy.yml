@@ -44,6 +44,10 @@ jobs:
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: [self-hosted, event-ticket-booking]
+    # Records each deploy under the repository's production environment, with the live link.
+    environment:
+      name: production
+      url: https://tentax-tickets.duckdns.org
     timeout-minutes: 30
     steps:
       - name: Check out the commit CI tested
