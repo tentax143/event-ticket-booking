@@ -34,6 +34,7 @@ export type ApiClient = {
 export function createApiClient({
   baseUrl = '',
   getToken = () => null,
+  onUnauthorized = () => {},
 }: ApiClientOptions = {}): ApiClient {
   return {
     async request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
@@ -52,6 +53,8 @@ export function createApiClient({
       } catch {
         throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Please try again.')
       }
+      // Only a refused token ends the session; a 401 to a login attempt is just a wrong password.
+      if (response.status === 401 && token) onUnauthorized()
       if (!response.ok) throw await toApiError(response)
       if (response.status === 204) return undefined as T
       return (await response.json()) as T
