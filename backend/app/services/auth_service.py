@@ -1,7 +1,11 @@
 """Account use cases."""
 
+from datetime import UTC, datetime, timedelta
+
+import jwt
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.security import hash_password
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
@@ -11,9 +15,10 @@ from app.services.errors import EmailTakenError
 class AuthService:
     """Registration (and, from Slice 2, login). Owns the transaction of each use case."""
 
-    def __init__(self, session: Session, users: UserRepository) -> None:
+    def __init__(self, session: Session, users: UserRepository, settings: Settings) -> None:
         self._session = session
         self._users = users
+        self._settings = settings
 
     def register(self, name: str, email: str, password: str) -> User:
         """Create a normal user.
@@ -29,3 +34,14 @@ class AuthService:
         )
         self._session.commit()
         return user
+
+    def login(self, email: str, password: str) -> tuple[str, User]:
+        """AUTH-06: exchange correct credentials for a signed access token and the user."""
+        user = self._users.get_by_email(email)
+        expires_at = datetime.now(UTC) + timedelta(
+            minutes=self._settings.access_token_expire_minutes
+        )
+        token = jwt.encode(
+            {"sub": str(user.id), "exp": expires_at}, self._settings.jwt_secret, algorithm="HS256"
+        )
+        return token, user

@@ -30,6 +30,13 @@ class RegisterRequest(BaseModel):
         return email.strip().lower()
 
 
+class LoginRequest(BaseModel):
+    """Body of POST /api/auth/login."""
+
+    email: str
+    password: str
+
+
 class UserResponse(BaseModel):
     """The public view of a user: never includes the password or its hash."""
 
@@ -39,3 +46,11 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: str
+
+
+class TokenResponse(BaseModel):
+    """A bearer access token and the user it belongs to."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse

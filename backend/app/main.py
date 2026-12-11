@@ -1,4 +1,8 @@
-"""FastAPI application factory."""
+"""FastAPI application factory.
+
+Run with ``uvicorn app.main:create_app --factory``: settings are read when the app is built,
+so importing this module never requires secrets such as ``JWT_SECRET``.
+"""
 
 from fastapi import FastAPI
 
@@ -21,7 +25,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     return app
-
-
-# Entry point for `uvicorn app.main:app`. The engine connects lazily, so importing is cheap.
-app = create_app()

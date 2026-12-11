@@ -11,11 +11,21 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.main import create_app
 
+# Test-only signing key (32+ characters, like the real one must be).
+TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
+
 
 @pytest.fixture
-def app(tmp_path: Path) -> Iterator[FastAPI]:
-    """A new app on its own SQLite file, so no state leaks between tests."""
-    settings = Settings(database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+def settings(tmp_path: Path) -> Settings:
+    """Settings for one test: its own SQLite file and a known signing key."""
+    return Settings(
+        database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}", jwt_secret=TEST_JWT_SECRET
+    )
+
+
+@pytest.fixture
+def app(settings: Settings) -> Iterator[FastAPI]:
+    """A new app on its own database, so no state leaks between tests."""
     application = create_app(settings)
     Base.metadata.create_all(application.state.engine)
     yield application

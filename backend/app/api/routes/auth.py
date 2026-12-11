@@ -1,10 +1,10 @@
-"""Authentication endpoints: registration."""
+"""Authentication endpoints: registration and login."""
 
 from fastapi import APIRouter, status
 
 from app.api.deps import AuthServiceDep
 from app.models import User
-from app.schemas.auth import RegisterRequest, UserResponse
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -13,3 +13,10 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 def register(payload: RegisterRequest, auth_service: AuthServiceDep) -> User:
     """Create a normal (non-admin) user account."""
     return auth_service.register(name=payload.name, email=payload.email, password=payload.password)
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(payload: LoginRequest, auth_service: AuthServiceDep) -> TokenResponse:
+    """Exchange email and password for a bearer access token."""
+    token, user = auth_service.login(email=payload.email, password=payload.password)
+    return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
