@@ -4,11 +4,12 @@ from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
+from sqlalchemy import select
 
 from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep, SessionDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
-from app.services.errors import EventNotFoundError
+from app.services.errors import EventCodeTakenError, EventNotFoundError
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -44,6 +45,8 @@ def update_event(
     event = session.get(Event, event_id)
     if event is None:
         raise EventNotFoundError()
+    if session.scalar(select(Event).where(Event.code == payload.code)) is not None:
+        raise EventCodeTakenError()
     for field, value in payload.model_dump().items():
         setattr(event, field, value)
     session.commit()
