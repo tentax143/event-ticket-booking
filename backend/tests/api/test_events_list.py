@@ -1,8 +1,11 @@
 """List upcoming events: GET /api/events (PLAN §3.4, LIST)."""
 
+from collections.abc import Callable
+from datetime import timedelta
+
 from fastapi.testclient import TestClient
 
-from tests.support import EVENTS_URL, auth_header
+from tests.support import EVENTS_URL, FixedClock, auth_header, iso
 
 
 def test_listing_events_without_a_token_answers_401(client: TestClient) -> None:
@@ -26,3 +29,35 @@ def test_an_admin_can_list_events_like_any_user(client: TestClient, admin_token:
     response = client.get(EVENTS_URL, headers=auth_header(admin_token))
 
     assert response.status_code == 200
+
+
+def list_events(client: TestClient, token: str) -> list[dict]:
+    """GET /api/events as the holder of ``token``, asserting 200."""
+    response = client.get(EVENTS_URL, headers=auth_header(token))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_only_events_starting_after_now_are_listed(
+    client: TestClient, user_token: str, clock: FixedClock, make_event: Callable[..., dict]
+) -> None:
+    """LIST-02: past events and an event starting exactly now are not upcoming.
+
+    Past events are made the PLAN §3.0 way: created through the API, then the clock moves on.
+    """
+    make_event(code="PAST-1", starts_at=iso(clock.now() + timedelta(minutes=30)))
+    make_event(code="NOW-1", starts_at=iso(clock.now() + timedelta(hours=1)))
+    upcoming = make_event(code="SOON-1", starts_at=iso(clock.now() + timedelta(hours=2)))
+
+    clock.advance(timedelta(hours=1))
+
+    assert list_events(client, user_token) == [upcoming]
+
+
+def test_a_sold_out_upcoming_event_is_still_listed(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """LIST-04: an event with 0 seats left is listed, so the UI can show it as sold out."""
+    sold_out = make_event(code="FULL-1", seats_available=0)
+
+    assert list_events(client, user_token) == [sold_out]
