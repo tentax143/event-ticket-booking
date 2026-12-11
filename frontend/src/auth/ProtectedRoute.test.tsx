@@ -43,4 +43,21 @@ describe('UI-08: protected pages and the stored session', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(storedToken()).toBeNull()
   })
+
+  test('ends the session when any later request is refused with 401', async () => {
+    server.use(
+      http.get('/api/auth/me', () => HttpResponse.json(alice)),
+      http.get('/api/events', () =>
+        HttpResponse.json(
+          { code: 'NOT_AUTHENTICATED', detail: 'The token has expired.' },
+          { status: 401 },
+        ),
+      ),
+    )
+
+    renderApp('/', { token: 'expires-mid-session' })
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(storedToken()).toBeNull()
+  })
 })
