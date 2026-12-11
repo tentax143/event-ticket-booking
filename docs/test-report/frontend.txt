@@ -1,0 +1,46 @@
+
+ RUN  v5.1.2 D:/GIT REPO MAIN/event-ticket-booking/frontend
+      Coverage enabled with v8
+
+
+ Test Files  23 passed (23)
+      Tests  117 passed (117)
+   Start at  17:16:01
+   Duration  6.17s (environment 49%, tests 21%, setup 19%, import 8%, worker 3%, transform 1%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |      96 |    90.74 |    94.3 |   97.73 |                   
+ src/api           |   98.18 |    89.18 |   95.23 |     100 |                   
+  client.ts        |     100 |    96.29 |    87.5 |     100 | 37                
+  errors.ts        |      80 |       50 |     100 |     100 | 5-10              
+  useFetch.ts      |     100 |    83.33 |     100 |     100 | 33                
+ src/auth          |   97.95 |    92.85 |     100 |     100 |                   
+  useAuth.ts       |      80 |       50 |     100 |     100 | 23                
+ src/components    |   97.43 |    97.14 |     100 |     100 |                   
+  Dialog.tsx       |    87.5 |       50 |     100 |     100 | 17                
+ ...features/admin |   89.89 |    77.77 |   87.17 |   91.76 |                   
+  ...atsDialog.tsx |   82.35 |       80 |     100 |    87.5 | 41-42             
+  AdminPage.tsx    |   88.37 |       80 |      80 |   86.11 | 23,75,100,111-115 
+  ...ormDialog.tsx |   94.11 |    71.42 |     100 |     100 | 27,32,82-90       
+ src/features/auth |   97.77 |     87.5 |     100 |     100 |                   
+  RegisterPage.tsx |   96.15 |       80 |     100 |     100 | 34-53             
+ ...tures/bookings |   94.11 |    93.75 |    90.9 |   96.96 |                   
+  ...ingDialog.tsx |   93.75 |    91.66 |     100 |     100 | 30                
+  ...kingsPage.tsx |    92.3 |    92.85 |   83.33 |    92.3 | 27                
+ ...eatures/events |   96.87 |     87.5 |   94.73 |   96.77 |                   
+  ...boardPage.tsx |   93.33 |       90 |   88.88 |   93.33 | 35                
+  EventCard.tsx    |     100 |       75 |     100 |     100 | 9                 
+ src/lib           |   98.95 |    98.55 |   94.73 |     100 |                   
+  clock.ts         |   66.66 |      100 |      50 |     100 |                   
+  eventForm.ts     |     100 |    97.43 |     100 |     100 | 141               
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96% ( 432/450 )
+Branches     : 90.74% ( 255/281 )
+Functions    : 94.3% ( 149/158 )
+Lines        : 97.73% ( 388/397 )
+================================================================================
