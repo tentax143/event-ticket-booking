@@ -218,3 +218,23 @@ def test_a_start_one_second_after_now_is_accepted(
     response = post_event(client, admin_token, starts_at=iso(clock.now() + timedelta(seconds=1)))
 
     assert response.status_code == 201
+
+
+def test_a_start_exactly_five_years_ahead_is_accepted(
+    client: TestClient, admin_token: str, clock: FixedClock
+) -> None:
+    """EVT-03 (bound, PLAN §3.0): the same calendar moment five years after "now" is allowed."""
+    five_years_ahead = clock.now().replace(year=clock.now().year + 5)
+
+    response = post_event(client, admin_token, starts_at=iso(five_years_ahead))
+
+    assert response.status_code == 201
+
+
+def test_a_start_more_than_five_years_ahead_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, clock: FixedClock
+) -> None:
+    """EVT-03 (bound + 1, PLAN §3.0): one second past five years ahead is too far."""
+    too_far = clock.now().replace(year=clock.now().year + 5) + timedelta(seconds=1)
+
+    assert_rejected(app, post_event(client, admin_token, starts_at=iso(too_far)), "starts_at")
