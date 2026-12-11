@@ -6,6 +6,9 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.repositories.user_repository import UserRepository
+from app.services.auth_service import AuthService
+
 
 def get_session(request: Request) -> Iterator[Session]:
     """Open one database session per request and always close it (rolling back if uncommitted)."""
@@ -17,3 +20,11 @@ def get_session(request: Request) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_auth_service(session: SessionDep) -> AuthService:
+    """The account service, wired to this request's session."""
+    return AuthService(session, UserRepository(session))
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
