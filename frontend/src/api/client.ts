@@ -40,13 +40,43 @@ export function createApiClient({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
       const token = getToken()
       if (token) headers.Authorization = `Bearer ${token}`
-      const response = await fetch(url, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
+      let response: Response
+      try {
+        response = await fetch(url, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        })
+      } catch {
+        throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Please try again.')
+      }
+      if (!response.ok) throw await toApiError(response)
       if (response.status === 204) return undefined as T
       return (await response.json()) as T
     },
   }
+}
+
+/** The reply's error envelope as an ApiError, or a generic one when the body is not an envelope. */
+async function toApiError(response: Response): Promise<ApiError> {
+  const envelope: unknown = await response.json().catch(() => null)
+  if (isEnvelope(envelope)) {
+    return new ApiError(response.status, envelope.code, envelope.detail, envelope.errors ?? [])
+  }
+  return new ApiError(
+    response.status,
+    'UNEXPECTED_ERROR',
+    'Something went wrong. Please try again.',
+  )
+}
+
+type ErrorEnvelope = { code: string; detail: string; errors?: FieldError[] }
+
+function isEnvelope(value: unknown): value is ErrorEnvelope {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as ErrorEnvelope).code === 'string' &&
+    typeof (value as ErrorEnvelope).detail === 'string'
+  )
 }
