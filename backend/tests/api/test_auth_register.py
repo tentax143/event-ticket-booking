@@ -59,3 +59,17 @@ def test_registering_an_existing_email_is_rejected_with_409(
     assert response.status_code == 409
     assert response.json()["code"] == "EMAIL_TAKEN"
     assert count_users(app) == 1
+
+
+def test_email_is_trimmed_and_lower_cased_so_case_variants_count_as_duplicates(
+    app: FastAPI, client: TestClient
+) -> None:
+    """AUTH-02: the whole address is normalised before storing and comparing."""
+    first = client.post(REGISTER_URL, json={**VALID_USER, "email": "  Alice@Example.COM "})
+    second = client.post(REGISTER_URL, json={**VALID_USER, "email": "alice@example.com"})
+
+    assert first.status_code == 201
+    assert first.json()["email"] == "alice@example.com"
+    assert second.status_code == 409
+    assert second.json()["code"] == "EMAIL_TAKEN"
+    assert count_users(app) == 1
