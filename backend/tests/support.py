@@ -116,3 +116,16 @@ def list_events(client: TestClient, token: str) -> list[dict]:
     response = client.get(EVENTS_URL, headers=auth_header(token))
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def seats_available(app: FastAPI, event_id: int) -> int:
+    """The event's seats_available, read straight from the database."""
+    with app.state.session_factory() as session:
+        query = text("SELECT seats_available FROM events WHERE id = :id")
+        return session.execute(query, {"id": event_id}).scalar_one()
+
+
+def booking_count(app: FastAPI) -> int:
+    """Number of rows in the bookings table, read straight from the database."""
+    with app.state.session_factory() as session:
+        return session.execute(text("SELECT COUNT(*) FROM bookings")).scalar_one()

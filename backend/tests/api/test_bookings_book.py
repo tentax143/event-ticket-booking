@@ -9,7 +9,15 @@ from httpx2 import Response
 from sqlalchemy import select
 
 from app.models import Booking
-from tests.support import EVENTS_URL, FixedClock, auth_header, iso, list_events
+from tests.support import (
+    EVENTS_URL,
+    FixedClock,
+    auth_header,
+    booking_count,
+    iso,
+    list_events,
+    seats_available,
+)
 
 
 def book(client: TestClient, token: str, event_id: int, tickets: object = 2) -> Response:
@@ -70,3 +78,34 @@ def test_booking_creates_a_confirmed_booking_and_takes_the_seats(
     assert stored[0] | {"booked_at": iso(stored[0]["booked_at"])} == {
         key: value for key, value in body.items() if key != "event"
     }
+
+
+def assert_insufficient_seats(response: Response) -> None:
+    """409 INSUFFICIENT_SEATS."""
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "INSUFFICIENT_SEATS"
+
+
+def test_booking_every_seat_sells_out_the_event(
+    app: FastAPI, client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """BK-02: n equal to the seats left is allowed and leaves 0; any later booking is a 409."""
+    event = make_event(seats_available=5)
+
+    assert book(client, user_token, event["id"], tickets=5).status_code == 201
+    assert seats_available(app, event["id"]) == 0
+
+    assert_insufficient_seats(book(client, user_token, event["id"], tickets=1))
+    assert seats_available(app, event["id"]) == 0
+    assert booking_count(app) == 1
+
+
+def test_booking_one_seat_more_than_is_left_changes_nothing(
+    app: FastAPI, client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """BK-03: n = seats left + 1 is a 409; seats are unchanged and no booking is stored."""
+    event = make_event(seats_available=5)
+
+    assert_insufficient_seats(book(client, user_token, event["id"], tickets=6))
+    assert seats_available(app, event["id"]) == 5
+    assert booking_count(app) == 0
