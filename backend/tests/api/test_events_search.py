@@ -70,3 +70,14 @@ def test_name_and_venue_match_trimmed_case_insensitive_substrings(
     make_event(code="HARD-1", name="Hard ROCK Live", venue="Blue Hall")
 
     assert codes(search(client, user_token, query)) == expected
+
+
+def test_category_matches_exactly(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """SRCH-03: category=sports finds only sports events."""
+    make_event(code="ROCK-1", category="concert")
+    make_event(code="MATCH-1", category="sports")
+    make_event(code="PLAY-1", category="theatre")
+
+    assert codes(search(client, user_token, "category=sports")) == ["MATCH-1"]
