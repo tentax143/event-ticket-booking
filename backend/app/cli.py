@@ -5,6 +5,7 @@
 """
 
 import argparse
+import sys
 from collections.abc import Sequence
 
 from app.core.config import DatabaseSettings
@@ -35,11 +36,23 @@ def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> in
 
 
 def _create_admin(settings: AdminSettings) -> int:
-    """Create the admin account, or do nothing if it already exists (safe to re-run)."""
+    """Create the admin account, or do nothing if it already exists (safe to re-run).
+
+    Exits 1 without writing anything if the email belongs to a normal user: the command never
+    promotes an account that someone registered (PLAN §8.8).
+    """
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
-            if UserRepository(session).get_by_email(settings.admin_email) is not None:
+            existing = UserRepository(session).get_by_email(settings.admin_email)
+            if existing is not None and existing.role != Role.ADMIN:
+                print(
+                    f"Refusing: {settings.admin_email} belongs to an existing normal user, "
+                    "and create-admin never promotes accounts. Choose another ADMIN_EMAIL.",
+                    file=sys.stderr,
+                )
+                return 1
+            if existing is not None:
                 print(f"Admin {settings.admin_email} already exists; nothing to do.")
                 return 0
             session.add(
