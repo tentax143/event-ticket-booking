@@ -3,11 +3,20 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import FixedClock, auth_header, book_tickets, seats_available, stored_bookings
+from tests.support import (
+    FixedClock,
+    auth_header,
+    book_tickets,
+    login,
+    register,
+    seats_available,
+    stored_bookings,
+)
 
 
 def cancel(client: TestClient, token: str, booking_id: int) -> Response:
@@ -42,3 +51,33 @@ def test_the_owner_cancels_a_booking_before_the_event_starts(
         "cancelled",
         datetime(2027, 1, 1, 12, 10, tzinfo=UTC),
     )
+
+
+BOB = {"name": "Bob Jones", "email": "bob@example.com", "password": "battery-staple-42"}
+
+
+@pytest.mark.parametrize("canceller", ["another-user", "admin"])
+def test_only_the_owner_can_cancel_a_booking(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    admin_token: str,
+    make_event: Callable[..., dict],
+    canceller: str,
+) -> None:
+    """CAN-02: anyone else, an admin included, gets 403 NOT_BOOKING_OWNER; nothing changes."""
+    event = make_event(seats_available=10)
+    booking = book_tickets(client, user_token, event["id"], tickets=3)
+    if canceller == "admin":
+        token = admin_token
+    else:
+        register(client, BOB)
+        token = login(client, BOB)
+    before = stored_bookings(app)
+
+    response = cancel(client, token, booking["id"])
+
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "NOT_BOOKING_OWNER"
+    assert stored_bookings(app) == before
+    assert seats_available(app, event["id"]) == 7
