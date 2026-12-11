@@ -3,10 +3,10 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, ForeignKey, Index, String
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base
+from app.db.base import Base, one_of
 from app.db.types import UTCDateTime
 from app.models.event import Event
 
@@ -22,8 +22,13 @@ class Booking(Base):
     """Tickets one user booked for one event, priced when booked (PLAN §5.3)."""
 
     __tablename__ = "bookings"
-    # MY-01 lists a user's bookings newest first.
-    __table_args__ = (Index("ix_bookings_user_id_booked_at", "user_id", "booked_at"),)
+    __table_args__ = (
+        # MY-01 lists a user's bookings newest first.
+        Index("ix_bookings_user_id_booked_at", "user_id", "booked_at"),
+        # CONC-04: a backstop that refuses impossible values.
+        CheckConstraint("tickets >= 1", name="tickets_positive"),
+        CheckConstraint(one_of("status", BookingStatus), name="status_allowed"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))

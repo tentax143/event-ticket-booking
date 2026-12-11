@@ -3,10 +3,10 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, CheckConstraint, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import Base, one_of
 from app.db.types import UTCDateTime
 
 
@@ -24,6 +24,12 @@ class Event(Base):
     """A ticketed event. Money is in integer paise (PLAN §5.3); times are UTC instants."""
 
     __tablename__ = "events"
+    # CONC-04: a backstop that refuses impossible values; CONC-03's statements prevent lost updates.
+    __table_args__ = (
+        CheckConstraint("seats_available >= 0", name="seats_available_non_negative"),
+        CheckConstraint("ticket_price_paise >= 0", name="ticket_price_paise_non_negative"),
+        CheckConstraint(one_of("category", Category), name="category_allowed"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(20), unique=True)
