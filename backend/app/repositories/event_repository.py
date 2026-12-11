@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
-from app.models import Event
+from app.models import Booking, Event
 from app.schemas.event import EventSearchParams
 
 
@@ -38,6 +38,11 @@ class EventRepository:
             .order_by(Event.starts_at, Event.id)
         )
         return self._session.scalars(query).all()
+
+    def has_bookings(self, event: Event) -> bool:
+        """Whether any booking, confirmed or cancelled, refers to ``event``."""
+        query = select(Booking.id).where(Booking.event_id == event.id).limit(1)
+        return self._session.scalar(query) is not None
 
     def delete(self, event: Event) -> None:
         """Stage the removal of ``event``."""

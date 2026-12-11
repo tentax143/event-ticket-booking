@@ -9,7 +9,12 @@ from app.core.limits import MAX_YEARS_AHEAD, latest_event_start
 from app.models import Event
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import EventCreate, EventDetails, EventSearchParams, EventUpdate
-from app.services.errors import EventCodeTakenError, EventNotFoundError, InvalidInputError
+from app.services.errors import (
+    EventCodeTakenError,
+    EventHasBookingsError,
+    EventNotFoundError,
+    InvalidInputError,
+)
 
 
 class EventService:
@@ -55,7 +60,10 @@ class EventService:
 
         A started event may be deleted (DEL-04): only editing is blocked once it starts.
         """
-        self._events.delete(self._get(event_id))
+        event = self._get(event_id)
+        if self._events.has_bookings(event):
+            raise EventHasBookingsError()
+        self._events.delete(event)
         self._session.commit()
 
     def list_upcoming(self) -> Sequence[Event]:
