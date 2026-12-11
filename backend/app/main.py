@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 
+from app.api.errors import register_exception_handlers
 from app.api.routes import auth, health
 from app.core.config import Settings
 from app.db.session import create_db_engine, create_session_factory
@@ -16,6 +17,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+    register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
     return app
