@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from pwdlib import PasswordHash
 
 from app.api.errors import register_exception_handlers
-from app.api.routes import auth, events, health
+from app.api.routes import auth, bookings, events, health
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings
 from app.core.security import default_password_hasher
@@ -38,4 +38,5 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(events.router)
+    app.include_router(bookings.router)
     return app
