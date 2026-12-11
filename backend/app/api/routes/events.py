@@ -19,9 +19,14 @@ def create_event(payload: EventCreate, events: EventServiceDep, _admin: AdminDep
 
 # Declared before any "/{event_id}" route (Slice 7), which would otherwise read "search" as an id.
 @router.get("/search", response_model=list[EventResponse])
-def search_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Event]:
-    """SRCH-06/07/09: search the upcoming events (filters follow, one per rule)."""
-    return events.list_upcoming()
+def search_events(
+    events: EventServiceDep,
+    _user: CurrentUserDep,
+    name: str | None = None,
+    venue: str | None = None,
+) -> Sequence[Event]:
+    """SRCH-01/06/07/09: search the upcoming events."""
+    return events.search(name=name, venue=venue)
 
 
 @router.get("", response_model=list[EventResponse])

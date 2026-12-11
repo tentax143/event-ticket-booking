@@ -37,6 +37,14 @@ class EventService:
         """LIST-02: events that have not started, so ``now < starts_at`` (PLAN §3.0)."""
         return self._events.list_starting_after(self._clock.now())
 
+    def search(self, name: str | None = None, venue: str | None = None) -> Sequence[Event]:
+        """SRCH-01/07: upcoming events filtered by trimmed name and venue substrings."""
+        return self._events.search_starting_after(
+            self._clock.now(),
+            name=name.strip() if name else None,
+            venue=venue.strip() if venue else None,
+        )
+
     def _check_start(self, data: EventCreate) -> None:
         """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""
         now = self._clock.now()

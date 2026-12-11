@@ -27,6 +27,17 @@ class EventRepository:
         query = select(Event).where(Event.starts_at > moment).order_by(Event.starts_at, Event.id)
         return self._session.scalars(query).all()
 
+    def search_starting_after(
+        self, moment: datetime, name: str | None, venue: str | None
+    ) -> Sequence[Event]:
+        """Upcoming events whose name/venue contain the given text, ignoring case (SRCH-01)."""
+        query = select(Event).where(Event.starts_at > moment)
+        if name:
+            query = query.where(Event.name.ilike(f"%{name}%"))
+        if venue:
+            query = query.where(Event.venue.ilike(f"%{venue}%"))
+        return self._session.scalars(query.order_by(Event.starts_at, Event.id)).all()
+
     def add(self, event: Event) -> Event:
         """Stage a new event and flush so it gets its id."""
         self._session.add(event)
