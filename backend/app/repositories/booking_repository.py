@@ -15,8 +15,13 @@ class BookingRepository:
         self._session = session
 
     def list_for_user(self, user_id: int) -> Sequence[Booking]:
-        """Every booking the user made."""
-        return self._session.scalars(select(Booking).where(Booking.user_id == user_id)).all()
+        """Every booking the user made, newest first: booked_at, then id, descending (MY-02)."""
+        query = (
+            select(Booking)
+            .where(Booking.user_id == user_id)
+            .order_by(Booking.booked_at.desc(), Booking.id.desc())
+        )
+        return self._session.scalars(query).all()
 
     def add(self, booking: Booking) -> Booking:
         """Stage a new booking and flush so it gets its id."""
