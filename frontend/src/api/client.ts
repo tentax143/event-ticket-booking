@@ -1,3 +1,21 @@
+/** One field-level problem from a 400 VALIDATION_ERROR envelope. */
+export type FieldError = { field: string; message: string }
+
+/** A refused or failed request: the API's error envelope, or a generic stand-in for it. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly fieldErrors: FieldError[]
+
+  constructor(status: number, code: string, message: string, fieldErrors: FieldError[] = []) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.fieldErrors = fieldErrors
+  }
+}
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export type ApiClientOptions = {

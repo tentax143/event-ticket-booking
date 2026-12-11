@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { server } from '../test/server'
-import { createApiClient } from './client'
+import { ApiError, createApiClient } from './client'
 
 describe('UI-08: the API client', () => {
   test('sends the body as JSON with Content-Type application/json and returns the parsed reply', async () => {
@@ -54,5 +54,70 @@ describe('UI-08: the API client', () => {
     await createApiClient({ getToken: () => null }).request('GET', '/api/auth/me')
 
     expect(authorization).toBeNull()
+  })
+
+  test('rejects with the error envelope as an ApiError', async () => {
+    server.use(
+      http.post('/api/events/1/book', () =>
+        HttpResponse.json(
+          { code: 'INSUFFICIENT_SEATS', detail: 'Only 2 seats are left.' },
+          { status: 409 },
+        ),
+      ),
+    )
+
+    const error = await createApiClient()
+      .request('POST', '/api/events/1/book', { tickets: 3 })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'INSUFFICIENT_SEATS',
+      message: 'Only 2 seats are left.',
+      fieldErrors: [],
+    })
+  })
+
+  test('keeps the field errors of a validation error', async () => {
+    const errors = [{ field: 'email', message: 'value is not a valid email address' }]
+    server.use(
+      http.post('/api/auth/register', () =>
+        HttpResponse.json(
+          { code: 'VALIDATION_ERROR', detail: 'The request is invalid.', errors },
+          { status: 400 },
+        ),
+      ),
+    )
+
+    const error = await createApiClient()
+      .request('POST', '/api/auth/register', {})
+      .catch((caught: unknown) => caught)
+
+    expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR', fieldErrors: errors })
+  })
+
+  test('turns an error reply that is not an envelope into a generic ApiError', async () => {
+    server.use(
+      http.get('/api/events', () => new HttpResponse('Internal Server Error', { status: 500 })),
+    )
+
+    const error = await createApiClient()
+      .request('GET', '/api/events')
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 500, code: 'UNEXPECTED_ERROR' })
+  })
+
+  test('turns a network failure into an ApiError', async () => {
+    server.use(http.get('/api/events', () => HttpResponse.error()))
+
+    const error = await createApiClient()
+      .request('GET', '/api/events')
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
   })
 })
