@@ -33,9 +33,19 @@ EventCode = Annotated[
 EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
-# EVT-03 + PLAN §8.1: an explicit offset (Z or +05:30) is required, so the start is one exact
-# instant; it is then converted to UTC, the zone every stored and returned time uses.
-StartTime = Annotated[AwareDatetime, AfterValidator(lambda moment: moment.astimezone(UTC))]
+def to_utc(moment: datetime) -> datetime:
+    """The same instant in UTC; a moment UTC cannot hold (before year 1, after 9999) is invalid."""
+    try:
+        return moment.astimezone(UTC)
+    except OverflowError:
+        raise PydanticCustomError(
+            "datetime_out_of_range", "Must be between years 1 and 9999 in UTC."
+        ) from None
+
+
+# EVT-03, SRCH-04 + PLAN §8.1: an explicit offset (Z or +05:30) is required, so each value is one
+# exact instant; it is then converted to UTC, the zone every stored and returned time uses.
+UTCInstant = Annotated[AwareDatetime, AfterValidator(to_utc)]
 
 
 # PLAN §8.10: only JSON integers (strict), so 2.0, "2" and true are refused, within the bounds.
@@ -53,7 +63,7 @@ class EventCreate(BaseModel):
     name: EventText
     venue: EventText
     category: Category
-    starts_at: StartTime
+    starts_at: UTCInstant
     ticket_price_paise: PricePaise
     seats_available: SeatCount
 
@@ -93,8 +103,8 @@ class EventSearchParams(BaseModel):
     name: SearchText | None = None
     venue: SearchText | None = None
     category: Category | None = None
-    date_from: AwareDatetime | None = None
-    date_to: AwareDatetime | None = None
+    date_from: UTCInstant | None = None
+    date_to: UTCInstant | None = None
     price_min: PriceFilter | None = None
     price_max: PriceFilter | None = None
 
