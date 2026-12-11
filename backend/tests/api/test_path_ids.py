@@ -11,13 +11,16 @@ from tests.support import EVENTS_URL, VALID_EVENT, auth_header
 MAX_ID = 2_147_483_647
 EVENT_DETAILS = {field: value for field, value in VALID_EVENT.items() if field != "seats_available"}
 
+# (method, path suffix, body): every endpoint with an event id in its path.
 EVENT_ID_ENDPOINTS = [
-    pytest.param("PUT", EVENT_DETAILS, id="update-event"),
-    pytest.param("DELETE", None, id="delete-event"),
+    pytest.param("PUT", "", EVENT_DETAILS, id="update-event"),
+    pytest.param("DELETE", "", None, id="delete-event"),
+    pytest.param("POST", "/book", {"tickets": 1}, id="book"),
+    pytest.param("POST", "/add-seats", {"seats": 1}, id="add-seats"),
 ]
 
 
-@pytest.mark.parametrize(("method", "body"), EVENT_ID_ENDPOINTS)
+@pytest.mark.parametrize(("method", "suffix", "body"), EVENT_ID_ENDPOINTS)
 @pytest.mark.parametrize(
     "event_id",
     [
@@ -30,11 +33,16 @@ EVENT_ID_ENDPOINTS = [
     ],
 )
 def test_an_event_id_outside_the_range_answers_400(
-    client: TestClient, admin_token: str, method: str, body: dict | None, event_id: str
+    client: TestClient,
+    admin_token: str,
+    method: str,
+    suffix: str,
+    body: dict | None,
+    event_id: str,
 ) -> None:
     """§3.0 / §5.5: an id that cannot exist is invalid input, not a missing event."""
     response = client.request(
-        method, f"{EVENTS_URL}/{event_id}", json=body, headers=auth_header(admin_token)
+        method, f"{EVENTS_URL}/{event_id}{suffix}", json=body, headers=auth_header(admin_token)
     )
 
     assert response.status_code == 400, response.text
@@ -42,14 +50,19 @@ def test_an_event_id_outside_the_range_answers_400(
     assert "event_id" in [error["field"] for error in response.json()["errors"]]
 
 
-@pytest.mark.parametrize(("method", "body"), EVENT_ID_ENDPOINTS)
+@pytest.mark.parametrize(("method", "suffix", "body"), EVENT_ID_ENDPOINTS)
 @pytest.mark.parametrize("event_id", [pytest.param(1, id="one"), pytest.param(MAX_ID, id="max")])
 def test_an_event_id_inside_the_range_is_looked_up(
-    client: TestClient, admin_token: str, method: str, body: dict | None, event_id: int
+    client: TestClient,
+    admin_token: str,
+    method: str,
+    suffix: str,
+    body: dict | None,
+    event_id: int,
 ) -> None:
     """Both ends of the range are valid ids; with no such event the answer is 404."""
     response = client.request(
-        method, f"{EVENTS_URL}/{event_id}", json=body, headers=auth_header(admin_token)
+        method, f"{EVENTS_URL}/{event_id}{suffix}", json=body, headers=auth_header(admin_token)
     )
 
     assert (response.status_code, response.json()["code"]) == (404, "EVENT_NOT_FOUND")

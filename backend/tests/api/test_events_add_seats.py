@@ -76,3 +76,22 @@ def test_adding_the_seat_limit_at_once_is_allowed(
     response = add_seats(client, admin_token, event["id"], {"seats": 100_000})
 
     assert (response.status_code, response.json()["seats_available"]) == (200, 100_000)
+
+
+def test_adding_seats_makes_a_sold_out_event_bookable_again(
+    client: TestClient,
+    admin_token: str,
+    user_token: str,
+    make_event: Callable[..., dict],
+) -> None:
+    """SEAT-04: a sold-out event refuses a booking; after add-seats the same booking succeeds."""
+    event = make_event(seats_available=0)
+
+    def book_two() -> Response:
+        return client.post(
+            f"{EVENTS_URL}/{event['id']}/book", json={"tickets": 2}, headers=auth_header(user_token)
+        )
+
+    assert book_two().status_code == 409
+    add_seats(client, admin_token, event["id"], {"seats": 2})
+    assert book_two().status_code == 201
