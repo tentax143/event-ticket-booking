@@ -92,6 +92,12 @@ def user_rows(app: FastAPI) -> list[tuple[str, str, str]]:
         ]
 
 
+def event_rows(app: FastAPI) -> list[tuple]:
+    """Every event row with all its columns, in id order, read straight from the database."""
+    with app.state.session_factory() as session:
+        return [tuple(row) for row in session.execute(text("SELECT * FROM events ORDER BY id"))]
+
+
 def event_count(app: FastAPI) -> int:
     """Number of rows in the events table, read straight from the database."""
     with app.state.session_factory() as session:
