@@ -45,7 +45,8 @@ def update_event(
     event = session.get(Event, event_id)
     if event is None:
         raise EventNotFoundError()
-    if session.scalar(select(Event).where(Event.code == payload.code)) is not None:
+    holder = session.scalar(select(Event).where(Event.code == payload.code))
+    if holder is not None and holder.id != event.id:
         raise EventCodeTakenError()
     for field, value in payload.model_dump().items():
         setattr(event, field, value)
