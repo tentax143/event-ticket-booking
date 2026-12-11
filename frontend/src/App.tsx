@@ -6,6 +6,7 @@ import { Layout } from './components/Layout'
 import AdminPage from './features/admin/AdminPage'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
+import MyBookingsPage from './features/bookings/MyBookingsPage'
 import DashboardPage from './features/events/DashboardPage'
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminPage />} />
             </Route>

@@ -22,6 +22,9 @@ export function Layout() {
             <NavLink to="/" end className={navClass}>
               Events
             </NavLink>
+            <NavLink to="/bookings" className={navClass}>
+              My bookings
+            </NavLink>
             {user?.role === 'admin' && (
               <NavLink to="/admin" className={navClass}>
                 Admin
