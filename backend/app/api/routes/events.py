@@ -36,7 +36,9 @@ def list_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Even
 
 
 @router.put("/{event_id}", response_model=EventResponse)
-def update_event(event_id: int, payload: EventUpdate, session: SessionDep) -> Event:
+def update_event(
+    event_id: int, payload: EventUpdate, session: SessionDep, _admin: AdminDep
+) -> Event:
     """UPD-01: replace an event's editable fields."""
     event = session.get(Event, event_id)
     for field, value in payload.model_dump().items():
@@ -46,7 +48,7 @@ def update_event(event_id: int, payload: EventUpdate, session: SessionDep) -> Ev
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, session: SessionDep) -> Response:
+def delete_event(event_id: int, session: SessionDep, _admin: AdminDep) -> Response:
     """DEL-01: remove an event."""
     session.delete(session.get(Event, event_id))
     session.commit()
