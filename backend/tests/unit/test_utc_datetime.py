@@ -52,3 +52,14 @@ def test_a_naive_time_is_refused_rather_than_guessed(engine: Engine) -> None:
     """A datetime without an offset is ambiguous, so writing one is an error, never a guess."""
     with pytest.raises(StatementError), engine.begin() as connection:
         connection.execute(insert(_moments).values(id=1, at=datetime(2027, 3, 15, 19, 30)))
+
+
+def test_a_missing_time_is_stored_and_read_back_as_none(engine: Engine) -> None:
+    """A nullable UTCDateTime column (such as a booking's cancelled_at) keeps NULL as None."""
+    with engine.begin() as connection:
+        connection.execute(insert(_moments).values(id=1, at=None))
+
+    with engine.connect() as connection:
+        stored = connection.execute(select(_moments.c.at)).scalar_one()
+
+    assert stored is None
