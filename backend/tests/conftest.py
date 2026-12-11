@@ -1,5 +1,10 @@
-"""Shared fixtures: every test gets a fresh app backed by its own database."""
+"""Shared fixtures: every test gets a fresh app backed by an empty database.
 
+Tests run on their own SQLite file by default. With TEST_DATABASE_URL set (the CI PostgreSQL job),
+they run on that database instead, and every table is dropped and recreated before each test.
+"""
+
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -20,16 +25,19 @@ TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    """Settings for one test: its own SQLite file and a known signing key."""
-    return Settings(
-        database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}", jwt_secret=TEST_JWT_SECRET
+    """Settings for one test: its database (see the module docstring) and a known signing key."""
+    database_url = os.environ.get("TEST_DATABASE_URL") or (
+        f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
     )
+    return Settings(database_url=database_url, jwt_secret=TEST_JWT_SECRET)
 
 
 @pytest.fixture
 def app(settings: Settings) -> Iterator[FastAPI]:
-    """A new app on its own database, so no state leaks between tests."""
+    """A new app on an empty database, so no state leaks between tests."""
     application = create_app(settings, password_hasher=FAST_PASSWORD_HASHER)
+    # A no-op on a new SQLite file; on a shared PostgreSQL database it clears the previous test.
+    Base.metadata.drop_all(application.state.engine)
     Base.metadata.create_all(application.state.engine)
     yield application
     application.state.engine.dispose()

@@ -19,6 +19,8 @@ dependencies = [
   "pydantic-settings>=2.3",
   "pyjwt>=2.9",
   "pwdlib[argon2]>=0.2",
+  # PostgreSQL driver (DATABASE_URL=postgresql+psycopg://...): deployment and the CI PostgreSQL job.
+  "psycopg[binary]>=3.2",
 ]
 
 [project.optional-dependencies]
