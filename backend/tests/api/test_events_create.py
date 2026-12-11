@@ -116,3 +116,37 @@ def test_an_unknown_field_is_rejected(
 ) -> None:
     """EVT-03: unknown fields, such as a client-supplied id, are an error, never dropped."""
     assert_rejected(app, post_event(client, admin_token, **{field: value}), field)
+
+
+@pytest.mark.parametrize("field", ["name", "venue"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("   ", id="blank"),
+        pytest.param("x" * 201, id="201"),
+    ],
+)
+def test_a_blank_or_too_long_name_or_venue_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, field: str, value: str
+) -> None:
+    """EVT-03: name and venue hold 1 to 200 characters after trimming."""
+    assert_rejected(app, post_event(client, admin_token, **{field: value}), field)
+
+
+@pytest.mark.parametrize("field", ["name", "venue"])
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        pytest.param("x" * 200, "x" * 200, id="200"),
+        pytest.param("  Rock Night  ", "Rock Night", id="trimmed"),
+    ],
+)
+def test_a_name_or_venue_is_stored_trimmed_up_to_200_characters(
+    client: TestClient, admin_token: str, field: str, value: str, stored: str
+) -> None:
+    """EVT-03: the 200-character limit itself is allowed; surrounding spaces are dropped."""
+    response = post_event(client, admin_token, **{field: value})
+
+    assert response.status_code == 201
+    assert response.json()[field] == stored
