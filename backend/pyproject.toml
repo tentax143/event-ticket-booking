@@ -45,6 +45,8 @@ branch = true
 
 [tool.coverage.report]
 fail_under = 90
+# Entry-point guards run only in a subprocess, which coverage does not measure.
+exclude_also = ['if __name__ == "__main__":']
 show_missing = true
 skip_covered = true
 

@@ -51,3 +51,7 @@ def _create_admin(settings: AdminSettings) -> int:
         engine.dispose()
     print(f"Created admin {settings.admin_email}.")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
