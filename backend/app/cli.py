@@ -11,6 +11,7 @@ from app.core.config import DatabaseSettings
 from app.core.security import hash_password
 from app.db.session import create_db_engine, create_session_factory
 from app.models import Role, User
+from app.repositories.user_repository import UserRepository
 
 
 class AdminSettings(DatabaseSettings):
@@ -34,10 +35,13 @@ def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> in
 
 
 def _create_admin(settings: AdminSettings) -> int:
-    """Create the admin account."""
+    """Create the admin account, or do nothing if it already exists (safe to re-run)."""
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
+            if UserRepository(session).get_by_email(settings.admin_email) is not None:
+                print(f"Admin {settings.admin_email} already exists; nothing to do.")
+                return 0
             session.add(
                 User(
                     name=settings.admin_name,
