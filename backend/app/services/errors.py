@@ -125,6 +125,15 @@ class EventHasBookingsError(ConflictError):
         super().__init__("This event has bookings, so it cannot be deleted.")
 
 
+class BookingAlreadyCancelledError(ConflictError):
+    """CAN-03: the booking was cancelled before, so its seats were already given back."""
+
+    code = "BOOKING_ALREADY_CANCELLED"
+
+    def __init__(self) -> None:
+        super().__init__("This booking is already cancelled.")
+
+
 class InsufficientSeatsError(ConflictError):
     """BK-02, BK-03: the event has fewer seats left than the booking asks for."""
 

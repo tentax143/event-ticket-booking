@@ -9,6 +9,7 @@ from app.models import Booking, BookingStatus, User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.services.errors import (
+    BookingAlreadyCancelledError,
     EventAlreadyStartedError,
     InsufficientSeatsError,
     NotBookingOwnerError,
@@ -40,6 +41,8 @@ class BookingService:
         booking = self._bookings.get(booking_id)
         if booking.user_id != user.id:
             raise NotBookingOwnerError()
+        if booking.status == BookingStatus.CANCELLED:
+            raise BookingAlreadyCancelledError()
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_at = self._clock.now()
         booking.event.seats_available += booking.tickets
