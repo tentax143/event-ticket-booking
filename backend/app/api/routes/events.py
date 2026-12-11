@@ -5,8 +5,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep
-from app.models import Event
+from app.api.deps import (
+    AdminDep,
+    ClockDep,
+    CurrentUserDep,
+    EventId,
+    EventServiceDep,
+    SessionDep,
+)
+from app.models import Booking, BookingStatus, Event
+from app.schemas.booking import BookingCreate, BookingResponse
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -48,3 +56,30 @@ def delete_event(event_id: EventId, events: EventServiceDep, _admin: AdminDep) -
     """DEL-01: an admin removes an event."""
     events.delete(event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{event_id}/book", status_code=status.HTTP_201_CREATED, response_model=BookingResponse
+)
+def book_event(
+    event_id: EventId,
+    payload: BookingCreate,
+    session: SessionDep,
+    clock: ClockDep,
+    user: CurrentUserDep,
+) -> Booking:
+    """BK-01: book tickets for an event at its current price."""
+    event = session.get(Event, event_id)
+    event.seats_available -= payload.tickets
+    booking = Booking(
+        user_id=user.id,
+        event=event,
+        tickets=payload.tickets,
+        unit_price_paise=event.ticket_price_paise,
+        total_price_paise=event.ticket_price_paise * payload.tickets,
+        status=BookingStatus.CONFIRMED,
+        booked_at=clock.now(),
+    )
+    session.add(booking)
+    session.commit()
+    return booking
