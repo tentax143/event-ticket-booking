@@ -81,3 +81,28 @@ def test_category_matches_exactly(
     make_event(code="PLAY-1", category="theatre")
 
     assert codes(search(client, user_token, "category=sports")) == ["MATCH-1"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        pytest.param("date_from=2027-02-01T00:00:00Z&date_to=2027-02-02T00:00:00Z", id="utc"),
+        pytest.param(
+            "date_from=2027-02-01T05:30:00%2B05:30&date_to=2027-02-02T05:30:00%2B05:30",
+            id="ist-url-encoded",
+        ),
+    ],
+)
+def test_the_date_range_is_half_open_and_compared_as_instants(
+    client: TestClient, user_token: str, make_event: Callable[..., dict], query: str
+) -> None:
+    """SRCH-04: date_from <= starts_at < date_to, whatever offset each value is written in.
+
+    23:30 at +05:30 on 1 February is 18:00Z, inside the day; the end bound itself is excluded.
+    """
+    make_event(code="BEFORE-1", starts_at="2027-01-31T23:59:59Z")
+    make_event(code="FROM-1", starts_at="2027-02-01T00:00:00Z")
+    make_event(code="LATE-1", starts_at="2027-02-01T23:30:00+05:30")
+    make_event(code="TO-1", starts_at="2027-02-02T00:00:00Z")
+
+    assert codes(search(client, user_token, query)) == ["FROM-1", "LATE-1"]
