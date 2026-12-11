@@ -13,6 +13,11 @@ import { AddSeatsDialog } from './AddSeatsDialog'
 import { AdminEventRow, type AdminAction } from './AdminEventRow'
 import { EventFormDialog } from './EventFormDialog'
 
+/** DEL-02: an event with bookings is never deleted, so asking again cannot help. */
+function hasBookings(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'EVENT_HAS_BOOKINGS'
+}
+
 /** The list order of the API (LIST-03): soonest first, then by id. */
 function byStart(a: Event, b: Event): number {
   return a.starts_at.localeCompare(b.starts_at) || a.id - b.id
@@ -47,7 +52,7 @@ export default function AdminPage() {
     try {
       await api.request<void>('DELETE', `/api/events/${event.id}`)
     } catch (caught) {
-      if (caught instanceof ApiError && caught.code === 'EVENT_HAS_BOOKINGS') {
+      if (hasBookings(caught)) {
         throw new ApiError(
           caught.status,
           caught.code,
@@ -116,6 +121,7 @@ export default function AdminPage() {
           cancelLabel="Keep event"
           onConfirm={() => remove(action.event)}
           onClose={() => setAction(null)}
+          isFinal={hasBookings}
         >
           This cannot be undone.
         </ConfirmDialog>
