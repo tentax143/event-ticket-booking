@@ -1,5 +1,6 @@
 """Create event: POST /api/events (PLAN §3.3, EVT)."""
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -45,3 +46,46 @@ def test_a_code_differing_only_in_case_is_taken(
     assert response.status_code == 409
     assert response.json()["code"] == "EVENT_CODE_TAKEN"
     assert event_count(app) == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("ß-rock", id="non-ascii"),
+        pytest.param("---", id="only-hyphens"),
+        pytest.param("-abc", id="leading-hyphen"),
+        pytest.param("ab", id="2-chars"),
+        pytest.param("a" * 21, id="21-chars"),
+        pytest.param("ro ck", id="inner-space"),
+        pytest.param("rock_1", id="underscore"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_a_malformed_code_is_rejected_with_400(
+    app: FastAPI, client: TestClient, admin_token: str, code: str
+) -> None:
+    """EVT-02: the trimmed code must match ^[A-Za-z0-9][A-Za-z0-9-]{2,19}$ (ASCII only)."""
+    response = post_event(client, admin_token, code=code)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert "code" in [error["field"] for error in response.json()["errors"]]
+    assert event_count(app) == 0
+
+
+@pytest.mark.parametrize(
+    ("code", "stored"),
+    [
+        pytest.param("abc", "ABC", id="3-chars"),
+        pytest.param("a" * 20, "A" * 20, id="20-chars"),
+        pytest.param("  rock-1  ", "ROCK-1", id="trimmed"),
+    ],
+)
+def test_a_well_formed_code_is_accepted_trimmed(
+    client: TestClient, admin_token: str, code: str, stored: str
+) -> None:
+    """EVT-02: the length limits are allowed, and surrounding spaces are not part of the code."""
+    response = post_event(client, admin_token, code=code)
+
+    assert response.status_code == 201
+    assert response.json()["code"] == stored
