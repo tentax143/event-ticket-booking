@@ -8,8 +8,8 @@ from app.core.clock import Clock
 from app.core.limits import MAX_YEARS_AHEAD, latest_event_start
 from app.models import Event
 from app.repositories.event_repository import EventRepository
-from app.schemas.event import EventCreate, EventSearchParams
-from app.services.errors import EventCodeTakenError, InvalidInputError
+from app.schemas.event import EventCreate, EventDetails, EventSearchParams, EventUpdate
+from app.services.errors import EventCodeTakenError, EventNotFoundError, InvalidInputError
 
 
 class EventService:
@@ -33,6 +33,25 @@ class EventService:
         self._session.commit()
         return event
 
+    def update(self, event_id: int, data: EventUpdate) -> Event:
+        """UPD-01: replace an event's editable fields.
+
+        As for create, the clock checks (UPD-04) run before any lookup, so an invalid request is a
+        400 whatever is stored; then an unknown id is a 404 (UPD-05) and a code held by another
+        event a 409 (UPD-02). An event never conflicts with its own code (UPD-03).
+        """
+        self._check_start(data)
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        holder = self._events.get_by_code(data.code)
+        if holder is not None and holder.id != event.id:
+            raise EventCodeTakenError()
+        for field, value in data.model_dump().items():
+            setattr(event, field, value)
+        self._session.commit()
+        return event
+
     def list_upcoming(self) -> Sequence[Event]:
         """LIST-02: events that have not started, so ``now < starts_at`` (PLAN §3.0)."""
         return self.search(EventSearchParams())
@@ -44,7 +63,7 @@ class EventService:
         """
         return self._events.search_starting_after(self._clock.now(), filters)
 
-    def _check_start(self, data: EventCreate) -> None:
+    def _check_start(self, data: EventDetails) -> None:
         """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""
         now = self._clock.now()
         if data.starts_at <= now:

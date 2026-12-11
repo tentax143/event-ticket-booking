@@ -4,12 +4,11 @@ from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
-from sqlalchemy import select
 
 from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep, SessionDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
-from app.services.errors import EventCodeTakenError, EventNotFoundError
+from app.services.errors import EventNotFoundError
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -39,19 +38,10 @@ def list_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Even
 
 @router.put("/{event_id}", response_model=EventResponse)
 def update_event(
-    event_id: EventId, payload: EventUpdate, session: SessionDep, _admin: AdminDep
+    event_id: EventId, payload: EventUpdate, events: EventServiceDep, _admin: AdminDep
 ) -> Event:
-    """UPD-01: replace an event's editable fields."""
-    event = session.get(Event, event_id)
-    if event is None:
-        raise EventNotFoundError()
-    holder = session.scalar(select(Event).where(Event.code == payload.code))
-    if holder is not None and holder.id != event.id:
-        raise EventCodeTakenError()
-    for field, value in payload.model_dump().items():
-        setattr(event, field, value)
-    session.commit()
-    return event
+    """UPD-01: an admin replaces an event's editable fields."""
+    return events.update(event_id, payload)
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)

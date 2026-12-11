@@ -16,6 +16,10 @@ class EventRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def get(self, event_id: int) -> Event | None:
+        """The event with this id, if any."""
+        return self._session.get(Event, event_id)
+
     def get_by_code(self, code: str) -> Event | None:
         """The event with this (already upper-cased) code, if any."""
         return self._session.scalar(select(Event).where(Event.code == code))
