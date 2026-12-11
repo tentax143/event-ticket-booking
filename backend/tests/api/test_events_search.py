@@ -227,3 +227,30 @@ def test_an_unknown_query_parameter_answers_400(
     parameter = query.split("=")[0]
 
     assert_bad_search(client, user_token, query, parameter)
+
+
+@pytest.mark.parametrize("parameter", ["price_min", "price_max"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param(10_000_001, id="max+1"),
+        pytest.param(2**63, id="beyond-bigint"),
+        pytest.param(10**20, id="twenty-digits"),
+    ],
+)
+def test_a_price_filter_above_the_maximum_price_answers_400(
+    client: TestClient, user_token: str, parameter: str, value: int
+) -> None:
+    """PLAN §3.0: price filters share the create bound, MAX_PRICE_PAISE (10 000 000).
+
+    Without it a number too big for the database's integer was a 500.
+    """
+    assert_bad_search(client, user_token, f"{parameter}={value}", parameter)
+
+
+@pytest.mark.parametrize("parameter", ["price_min", "price_max"])
+def test_a_price_filter_at_the_maximum_price_is_accepted(
+    client: TestClient, user_token: str, parameter: str
+) -> None:
+    """PLAN §3.0: the bound itself is allowed."""
+    search(client, user_token, f"{parameter}=10000000")
