@@ -106,3 +106,25 @@ def test_the_date_range_is_half_open_and_compared_as_instants(
     make_event(code="TO-1", starts_at="2027-02-02T00:00:00Z")
 
     assert codes(search(client, user_token, query)) == ["FROM-1", "LATE-1"]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        pytest.param("price_min=2000&price_max=3000", ["P2-1", "P3-1"], id="both-inclusive"),
+        pytest.param("price_min=3000", ["P3-1", "P4-1"], id="min-only"),
+        pytest.param("price_max=1000", ["P1-1"], id="max-only"),
+    ],
+)
+def test_the_price_range_includes_both_bounds(
+    client: TestClient,
+    user_token: str,
+    make_event: Callable[..., dict],
+    query: str,
+    expected: list[str],
+) -> None:
+    """SRCH-05: price_min <= ticket_price_paise <= price_max."""
+    for price in (1000, 2000, 3000, 4000):
+        make_event(code=f"P{price // 1000}-1", ticket_price_paise=price)
+
+    assert codes(search(client, user_token, query)) == expected
