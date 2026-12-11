@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep, SessionDep
 from app.models import Event
@@ -43,3 +43,11 @@ def update_event(event_id: int, payload: EventUpdate, session: SessionDep) -> Ev
         setattr(event, field, value)
     session.commit()
     return event
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(event_id: int, session: SessionDep) -> Response:
+    """DEL-01: remove an event."""
+    session.delete(session.get(Event, event_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
