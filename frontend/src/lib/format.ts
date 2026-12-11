@@ -12,3 +12,8 @@ export function formatDateTime(iso: string): string {
   const moment = new Date(iso)
   return `${weekday.format(moment)}, ${dateAndTime.format(moment)}`
 }
+
+/** A category as a label, e.g. "concert" → "Concert". */
+export function categoryLabel(category: string): string {
+  return category.charAt(0).toUpperCase() + category.slice(1)
+}
