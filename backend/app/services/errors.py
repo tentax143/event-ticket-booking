@@ -98,6 +98,15 @@ class EventCodeTakenError(ConflictError):
         super().__init__("Another event already uses this code.")
 
 
+class EventAlreadyStartedError(ConflictError):
+    """BK-07: the event has started (now >= starts_at), so its bookings can no longer change."""
+
+    code = "EVENT_ALREADY_STARTED"
+
+    def __init__(self) -> None:
+        super().__init__("This event has already started.")
+
+
 class InsufficientSeatsError(ConflictError):
     """BK-02, BK-03: the event has fewer seats left than the booking asks for."""
 
