@@ -1,5 +1,6 @@
 """Login: POST /api/auth/login (PLAN §3.1)."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.support import ALICE, register
@@ -22,3 +23,29 @@ def test_login_with_correct_credentials_returns_a_bearer_token_and_the_user(
     assert isinstance(body["access_token"], str)
     assert body["access_token"]
     assert body["user"] == alice
+
+
+@pytest.mark.parametrize(
+    "credentials",
+    [
+        pytest.param(
+            {"email": ALICE["email"], "password": "wrong-password-1"}, id="wrong-password"
+        ),
+        pytest.param(
+            {"email": "nobody@example.com", "password": ALICE["password"]}, id="unknown-email"
+        ),
+    ],
+)
+def test_login_with_bad_credentials_is_rejected_without_revealing_which_part_was_wrong(
+    client: TestClient, credentials: dict
+) -> None:
+    """AUTH-07: a wrong password and an unknown email get the same 401 and the same message."""
+    register(client)
+
+    response = client.post(LOGIN_URL, json=credentials)
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "code": "INVALID_CREDENTIALS",
+        "detail": "Incorrect email or password.",
+    }
