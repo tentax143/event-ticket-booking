@@ -51,3 +51,8 @@ class AuthService:
             {"sub": str(user.id), "exp": expires_at}, self._settings.jwt_secret, algorithm="HS256"
         )
         return token, user
+
+    def user_for_token(self, token: str) -> User:
+        """AUTH-12: the user an access token was issued to."""
+        claims = jwt.decode(token, self._settings.jwt_secret, algorithms=["HS256"])
+        return self._users.get_by_id(int(claims["sub"]))
