@@ -10,3 +10,17 @@ def register(client: TestClient, user: dict = ALICE) -> dict:
     response = client.post("/api/auth/register", json=user)
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def login(client: TestClient, user: dict = ALICE) -> str:
+    """Log ``user`` in and return the access token."""
+    response = client.post(
+        "/api/auth/login", json={"email": user["email"], "password": user["password"]}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["access_token"]
+
+
+def auth_header(token: str) -> dict[str, str]:
+    """The Authorization header carrying ``token`` as a bearer token."""
+    return {"Authorization": f"Bearer {token}"}
