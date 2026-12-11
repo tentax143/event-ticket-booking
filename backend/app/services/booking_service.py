@@ -43,8 +43,11 @@ class BookingService:
             raise NotBookingOwnerError()
         if booking.status == BookingStatus.CANCELLED:
             raise BookingAlreadyCancelledError()
+        now = self._clock.now()
+        if booking.event.has_started(now):
+            raise EventAlreadyStartedError()
         booking.status = BookingStatus.CANCELLED
-        booking.cancelled_at = self._clock.now()
+        booking.cancelled_at = now
         booking.event.seats_available += booking.tickets
         self._session.commit()
         return booking
