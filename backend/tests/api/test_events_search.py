@@ -149,3 +149,32 @@ def test_blank_filter_values_are_ignored(
     blank = "name=&venue=%20%20&category=&date_from=&date_to=%20&price_min=&price_max=%20"
 
     assert search(client, user_token, blank) == everything
+
+
+def assert_bad_search(client: TestClient, token: str, query: str, field: str) -> None:
+    """The search answers 400 VALIDATION_ERROR naming ``field``."""
+    response = client.get(f"{SEARCH_URL}?{query}", headers=auth_header(token))
+
+    assert response.status_code == 400, response.text
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert field in [error["field"] for error in response.json()["errors"]]
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [
+        pytest.param("category=jazz", "category", id="unknown-category"),
+        pytest.param("category=Sports", "category", id="category-is-case-sensitive"),
+        pytest.param("price_min=10.5", "price_min", id="fractional-price"),
+        pytest.param("price_max=abc", "price_max", id="text-price"),
+        pytest.param("price_min=-1", "price_min", id="negative-price"),
+        pytest.param("date_from=2027-02-01T00:00:00", "date_from", id="date-without-offset"),
+        pytest.param("date_to=2027-02-01", "date_to", id="date-only"),
+        pytest.param("date_from=tomorrow", "date_from", id="not-a-date"),
+    ],
+)
+def test_an_invalid_filter_value_answers_400_naming_the_field(
+    client: TestClient, user_token: str, query: str, field: str
+) -> None:
+    """SRCH-08: unknown category, a price that is not a whole number >= 0, a date without offset."""
+    assert_bad_search(client, user_token, query, field)
