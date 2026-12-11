@@ -20,8 +20,12 @@ class EventRepository:
         return self._session.scalar(select(Event).where(Event.code == code))
 
     def list_starting_after(self, moment: datetime) -> Sequence[Event]:
-        """Events whose start is strictly after ``moment``."""
-        return self._session.scalars(select(Event).where(Event.starts_at > moment)).all()
+        """Events whose start is strictly after ``moment``, soonest first, then by id (LIST-03).
+
+        The ORDER BY is explicit: SQLite happens to return index order, PostgreSQL does not.
+        """
+        query = select(Event).where(Event.starts_at > moment).order_by(Event.starts_at, Event.id)
+        return self._session.scalars(query).all()
 
     def add(self, event: Event) -> Event:
         """Stage a new event and flush so it gets its id."""
