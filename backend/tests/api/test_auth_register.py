@@ -1,5 +1,6 @@
 """Registration: POST /api/auth/register (PLAN §3.1)."""
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
@@ -73,3 +74,42 @@ def test_email_is_trimmed_and_lower_cased_so_case_variants_count_as_duplicates(
     assert second.status_code == 409
     assert second.json()["code"] == "EMAIL_TAKEN"
     assert count_users(app) == 1
+
+
+@pytest.mark.parametrize(
+    ("overrides", "field"),
+    [
+        pytest.param({"name": "   "}, "name", id="blank-name"),
+        pytest.param({"name": "x" * 101}, "name", id="name-over-100-chars"),
+        pytest.param({"email": "not-an-email"}, "email", id="invalid-email"),
+        pytest.param({"password": "short-7"}, "password", id="password-under-8-chars"),
+        pytest.param({"password": "p" * 129}, "password", id="password-over-128-chars"),
+    ],
+)
+def test_invalid_registration_fields_are_rejected_with_400(
+    app: FastAPI, client: TestClient, overrides: dict, field: str
+) -> None:
+    """AUTH-03: an invalid field answers 400 VALIDATION_ERROR naming it; no user is created."""
+    response = client.post(REGISTER_URL, json={**VALID_USER, **overrides})
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert field in [error["field"] for error in response.json()["errors"]]
+    assert count_users(app) == 0
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"name": "x" * 100}, id="name-of-100-chars"),
+        pytest.param({"password": "p" * 8}, id="password-of-8-chars"),
+        pytest.param({"password": "p" * 128}, id="password-of-128-chars"),
+    ],
+)
+def test_registration_fields_at_their_limits_are_accepted(
+    client: TestClient, overrides: dict
+) -> None:
+    """AUTH-03: the limits are inclusive."""
+    response = client.post(REGISTER_URL, json={**VALID_USER, **overrides})
+
+    assert response.status_code == 201
