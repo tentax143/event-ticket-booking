@@ -70,6 +70,32 @@ jobs:
       - name: Test on PostgreSQL
         run: pytest -q
 
+  frontend:
+    name: Frontend · lint + typecheck + tests + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and format
+        run: |
+          npm run lint
+          npm run format:check
+      - name: Type check
+        run: npm run typecheck
+      - name: Test with coverage
+        run: npm run coverage
+      - name: Build
+        run: npx vite build
+
   commit-trailers:
     name: AI co-author trailers
     # Pull requests are checked on a merge commit that GitHub writes, so only check pushes.
