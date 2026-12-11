@@ -1,13 +1,14 @@
 """Update event: PUT /api/events/{id} (PLAN §3.6, UPD)."""
 
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, auth_header, event_rows, list_events
+from tests.support import EVENTS_URL, NOW, auth_header, event_rows, iso, list_events
 
 # Every editable field, each different from VALID_EVENT's. starts_at is 13:00 UTC.
 UPDATE = {
@@ -96,3 +97,37 @@ def test_an_event_can_keep_its_own_code(
 
     assert response.status_code == 200
     assert (response.json()["code"], response.json()["name"]) == ("ROCK-1", "Rock Night II")
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        pytest.param("starts_at", iso(NOW), id="starts-exactly-now"),
+        pytest.param("starts_at", iso(NOW - timedelta(days=1)), id="starts-in-the-past"),
+        pytest.param("starts_at", "2032-01-01T12:00:01Z", id="more-than-5-years-ahead"),
+        pytest.param("starts_at", "2027-04-01T18:30:00", id="no-offset"),
+        pytest.param("code", "ab", id="code-too-short"),
+        pytest.param("name", "   ", id="blank-name"),
+        pytest.param("venue", "x" * 201, id="venue-too-long"),
+        pytest.param("category", "jazz", id="unknown-category"),
+        pytest.param("ticket_price_paise", 10_000_001, id="price-above-max"),
+        pytest.param("ticket_price_paise", "2", id="price-as-text"),
+    ],
+)
+def test_an_invalid_update_answers_400_and_changes_nothing(
+    app: FastAPI,
+    client: TestClient,
+    admin_token: str,
+    make_event: Callable[..., dict],
+    field: str,
+    value: object,
+) -> None:
+    """UPD-04: the create rules (EVT-02, EVT-03) apply to updates too (NOW: 2027-01-01 12:00Z)."""
+    event = make_event()
+    before = event_rows(app)
+
+    response = put_event(client, admin_token, event["id"], **{field: value})
+
+    assert response.status_code == 400, response.text
+    assert field in [error["field"] for error in response.json()["errors"]]
+    assert event_rows(app) == before
