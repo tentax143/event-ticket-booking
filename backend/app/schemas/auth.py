@@ -1,6 +1,6 @@
 """Request and response bodies for the auth endpoints."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -9,6 +9,12 @@ class RegisterRequest(BaseModel):
     name: str
     email: str
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, email: str) -> str:
+        """AUTH-02: one account per address, whatever its letter case or surrounding spaces."""
+        return email.strip().lower()
 
 
 class UserResponse(BaseModel):
