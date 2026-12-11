@@ -6,11 +6,12 @@ import sys
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.cli import main
 from app.core.config import Settings
-from tests.support import ADMIN, auth_header, login
+from tests.support import ADMIN, auth_header, login, user_rows
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -73,4 +74,18 @@ def test_create_admin_runs_as_a_module_from_the_command_line(
 
     assert result.returncode == 0, result.stderr
     assert ADMIN["email"] in result.stdout
+    assert login(client, ADMIN)
+
+
+def test_rerunning_for_an_existing_admin_changes_nothing_and_exits_0(
+    app: FastAPI, client: TestClient, admin_env: pytest.MonkeyPatch
+) -> None:
+    """ROLE-03: the command is safe to re-run; it never resets the admin's password."""
+    assert create_admin() == 0
+    before = user_rows(app)
+    admin_env.setenv("ADMIN_PASSWORD", "a-different-password-7")
+
+    assert create_admin() == 0
+
+    assert user_rows(app) == before
     assert login(client, ADMIN)
