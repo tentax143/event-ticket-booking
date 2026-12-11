@@ -73,6 +73,10 @@ class EventResponse(BaseModel):
     seats_available: int
 
 
+# Search text is trimmed (SRCH-01); a value that is only spaces never gets here (SRCH-06).
+SearchText = Annotated[str, StringConstraints(strip_whitespace=True)]
+
+
 class EventSearchParams(BaseModel):
     """Query parameters of GET /api/events/search. Every filter is optional (SRCH-06).
 
@@ -82,8 +86,8 @@ class EventSearchParams(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = None
-    venue: str | None = None
+    name: SearchText | None = None
+    venue: SearchText | None = None
     category: Category | None = None
     date_from: AwareDatetime | None = None
     date_to: AwareDatetime | None = None

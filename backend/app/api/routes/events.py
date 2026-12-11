@@ -26,7 +26,7 @@ def search_events(
     _user: CurrentUserDep,
 ) -> Sequence[Event]:
     """SRCH-01/03/04/05/06/07/09: search the upcoming events."""
-    return events.search(**params.model_dump())
+    return events.search(params)
 
 
 @router.get("", response_model=list[EventResponse])
