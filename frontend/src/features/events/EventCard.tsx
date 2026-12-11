@@ -1,6 +1,9 @@
 import { useId } from 'react'
 import type { Event } from '../../api/types'
+import { Button } from '../../components/Button'
+import { useNow } from '../../lib/clock'
 import { categoryLabel, formatDateTime, formatMoney } from '../../lib/format'
+import { canBook } from '../../lib/rules'
 
 function seatsLeft(seats: number): string {
   return `${seats} ${seats === 1 ? 'seat' : 'seats'} left`
@@ -10,6 +13,7 @@ function seatsLeft(seats: number): string {
 export function EventCard({ event }: { event: Event }) {
   const titleId = useId()
   const soldOut = event.seats_available === 0
+  const now = useNow()
   return (
     <article
       aria-labelledby={titleId}
@@ -45,6 +49,7 @@ export function EventCard({ event }: { event: Event }) {
           <span className="text-sm text-slate-600">{seatsLeft(event.seats_available)}</span>
         )}
       </div>
+      <Button disabled={!canBook(event, now)}>Book</Button>
     </article>
   )
 }
