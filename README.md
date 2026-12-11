@@ -497,8 +497,11 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
 - **Claude Code's plan-critique and slice-review workflows**, which run separate Claude subagents:
   they critiqued the plan against the brief before any code, and reviewed slices of work.
 - **A separate general-purpose Claude assistant** (outside this repository) for scheduling, progress
-  reviews, a manual end-to-end smoke test in the browser, and setting up the server side of the
-  deployment (the server, host nginx and the runner). It did not write application code.
+  reviews, drafting several of the prompts given to Claude Code in this repository (each approved
+  by me before it was sent), a manual end-to-end smoke test in the browser, and the server-side
+  deployment work: the app server's nginx site, the Let's Encrypt certificate and its renewal
+  hand-off to the institutional reverse proxy, the production env file with secrets generated on
+  the server, and registering the self-hosted runner. It did not write application code.
 
 ### How they were used
 
@@ -527,13 +530,21 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
 
 ### What I decided, checked or changed by hand
 
-- I wrote the instructions for each stage, reviewed and approved the plan, and made its decisions,
-  such as deferring the hardening criteria, using the brief's commit trailer, and the
-  self-hosted deployment and its ports.
-- With the separate assistant, I reviewed progress between stages and ran a manual end-to-end
-  smoke test of the app in the browser.
-- I set up the server side of the deployment with the separate assistant: the server, its env file
-  outside the repository, host nginx and the runner.
+- I reviewed and approved the plan and made its decisions, such as deferring the hardening
+  criteria, using the brief's commit trailer, and the self-hosted deployment and its ports.
+- I did not write every instruction to Claude Code myself. Several of the prompts given to Claude
+  Code in this repository were drafted by the separate assistant and approved by me before they
+  were sent: the kickoff prompt that produced PLAN.md, the slice prompts after the plan, and the
+  final finish-the-remaining-work, resume and README-correction prompts.
+- I reviewed progress between stages with the separate assistant.
+- The manual end-to-end smoke test in the browser (register, book 2 tickets, cancel, search, admin
+  list, refused delete) was run by the separate assistant, not by me by hand; I reviewed its
+  results.
+- The separate assistant did the server-side deployment work: the app server's nginx site, the
+  Let's Encrypt certificate and its renewal hand-off to the institutional reverse proxy, the
+  production env file with secrets generated on the server, and registering the self-hosted
+  runner. I ran the two setup scripts it prepared on the reverse proxy myself, because they need
+  my sudo password there.
 
 ### Reflection
 
