@@ -58,6 +58,9 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N"]
 [tool.ruff.lint.isort]
 # The local alembic/ migrations folder must not make the alembic package look first-party.
 known-third-party = ["alembic"]
+# Declared, not detected: ruff otherwise sorts a module that does not exist yet (a red test
+# importing new code) as third-party.
+known-first-party = ["app", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 # FastAPI's idiom puts Depends()/Query() calls in argument defaults.
