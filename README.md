@@ -10,7 +10,7 @@ It was built test-first for the Incubyte "TDD Kata: Event Ticket Booking System"
   and view or cancel their bookings.
 - **Admins** create, edit and delete events and add seats.
 
-**Live app:** LIVE_URL_TBD
+**Live app:** [https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org)
 
 The scope, every business rule as a numbered acceptance criterion (for example `BK-03`), the
 architecture and the process are in **[PLAN.md](PLAN.md)**. Test docstrings and commit messages
@@ -337,8 +337,9 @@ So a typical local demo is: create the admin, run `seed-demo`, register a user, 
 and book something, then log in as the admin to see the admin screens. To try the
 `EVENT_HAS_BOOKINGS` refusal, delete the event the user booked.
 
-**Live app (LIVE_URL_TBD):** anyone can register a normal user. The admin there is created from the
-server's env file, so its password is not published in this public README.
+**Live app ([https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org)):** anyone can
+register a normal user. The admin there is created from the server's env file, so its password is
+not published in this public README.
 
 ## Running the tests
 
