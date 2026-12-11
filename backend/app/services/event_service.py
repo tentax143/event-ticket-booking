@@ -1,6 +1,7 @@
 """Event use cases. Owns the transaction of each one."""
 
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
@@ -38,14 +39,21 @@ class EventService:
         return self._events.list_starting_after(self._clock.now())
 
     def search(
-        self, name: str | None = None, venue: str | None = None, category: str | None = None
+        self,
+        name: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
     ) -> Sequence[Event]:
-        """SRCH-01/03/07: upcoming events filtered by name, venue and category."""
+        """SRCH-01/03/04/07: upcoming events filtered by name, venue, category and dates."""
         return self._events.search_starting_after(
             self._clock.now(),
             name=name.strip() if name else None,
             venue=venue.strip() if venue else None,
             category=category,
+            date_from=date_from,
+            date_to=date_to,
         )
 
     def _check_start(self, data: EventCreate) -> None:

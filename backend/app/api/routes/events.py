@@ -1,6 +1,7 @@
 """Event endpoints."""
 
 from collections.abc import Sequence
+from datetime import datetime
 
 from fastapi import APIRouter, status
 
@@ -25,9 +26,13 @@ def search_events(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
 ) -> Sequence[Event]:
-    """SRCH-01/03/06/07/09: search the upcoming events."""
-    return events.search(name=name, venue=venue, category=category)
+    """SRCH-01/03/04/06/07/09: search the upcoming events."""
+    return events.search(
+        name=name, venue=venue, category=category, date_from=date_from, date_to=date_to
+    )
 
 
 @router.get("", response_model=list[EventResponse])
