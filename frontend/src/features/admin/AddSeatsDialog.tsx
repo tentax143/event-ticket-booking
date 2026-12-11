@@ -6,7 +6,7 @@ import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/TextField'
-import { parseTickets } from '../../lib/rules'
+import { parseCount } from '../../lib/rules'
 
 // SEAT-02: the API takes 1 to MAX_SEATS seats at a time.
 const MAX_SEATS = 100_000
@@ -25,7 +25,7 @@ export function AddSeatsDialog({
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const seats = parseTickets(text, MAX_SEATS)
+  const seats = parseCount(text, MAX_SEATS)
 
   async function submit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()

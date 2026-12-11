@@ -7,7 +7,7 @@ import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/TextField'
 import { formatDateTime, formatMoney } from '../../lib/format'
-import { parseTickets } from '../../lib/rules'
+import { parseCount } from '../../lib/rules'
 
 /** UI-05: choose how many tickets to book, with the total shown as the count changes. */
 export function BookingDialog({
@@ -23,7 +23,7 @@ export function BookingDialog({
   const [text, setText] = useState('1')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const tickets = parseTickets(text, event.seats_available)
+  const tickets = parseCount(text, event.seats_available)
 
   async function submit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()

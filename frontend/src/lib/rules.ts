@@ -13,11 +13,14 @@ export function canBook(event: Event, now: Date): boolean {
   return event.seats_available > 0 && !hasStarted(event.starts_at, now)
 }
 
-/** UI-05: a typed ticket count, if it is a whole number from 1 to the seats left; else null. */
-export function parseTickets(text: string, seatsAvailable: number): number | null {
+/**
+ * A typed count, if it is a whole number from 1 to `max`; else null. Used for tickets (UI-05, up
+ * to the seats left) and for seats to add (UI-07, up to MAX_SEATS).
+ */
+export function parseCount(text: string, max: number): number | null {
   if (!/^\d+$/.test(text.trim())) return null
-  const tickets = Number(text)
-  return tickets >= 1 && tickets <= seatsAvailable ? tickets : null
+  const count = Number(text)
+  return count >= 1 && count <= max ? count : null
 }
 
 /** UI-06: whether a booking shows a Cancel button: it is confirmed and its event has not started. */
