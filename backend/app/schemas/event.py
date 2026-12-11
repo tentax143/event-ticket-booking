@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, StringConstraints
 
 from app.models import Category
 
@@ -31,7 +31,8 @@ class EventCreate(BaseModel):
     name: EventText
     venue: EventText
     category: Category
-    starts_at: datetime
+    # EVT-03: an explicit offset (Z or +05:30) is required, so the start is one exact instant.
+    starts_at: AwareDatetime
     ticket_price_paise: int
     seats_available: int
 
