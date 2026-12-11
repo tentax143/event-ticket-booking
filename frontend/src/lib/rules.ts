@@ -1,4 +1,4 @@
-import type { Event } from '../api/types'
+import type { Booking, Event } from '../api/types'
 
 /** Whether an event has started at `now`; the start instant itself counts as started. */
 export function hasStarted(startsAt: string, now: Date): boolean {
@@ -18,4 +18,9 @@ export function parseTickets(text: string, seatsAvailable: number): number | nul
   if (!/^\d+$/.test(text.trim())) return null
   const tickets = Number(text)
   return tickets >= 1 && tickets <= seatsAvailable ? tickets : null
+}
+
+/** UI-06: whether a booking shows a Cancel button at `now`. */
+export function canCancel(_booking: Booking, _now: Date): boolean {
+  throw new Error('not implemented')
 }
