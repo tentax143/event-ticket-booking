@@ -4,6 +4,10 @@ from datetime import datetime
 
 # An event may be announced at most this many calendar years before it starts.
 MAX_YEARS_AHEAD = 5
+# Ticket prices in paise: at most ₹1,00,000 per ticket.
+MAX_PRICE_PAISE = 10_000_000
+# Seats an event can hold (and the most add-seats may ever bring it to).
+MAX_SEATS = 100_000
 
 
 def latest_event_start(now: datetime) -> datetime:

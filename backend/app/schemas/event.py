@@ -3,8 +3,16 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, StringConstraints
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+)
 
+from app.core.limits import MAX_PRICE_PAISE, MAX_SEATS
 from app.models import Category
 
 # EVT-02: 3-20 ASCII letters, digits or hyphens, not starting with a hyphen. The format is checked
@@ -26,6 +34,11 @@ EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 StartTime = Annotated[AwareDatetime, AfterValidator(lambda moment: moment.astimezone(UTC))]
 
 
+# PLAN §8.10: only JSON integers (strict), so 2.0, "2" and true are refused, within the bounds.
+PricePaise = Annotated[int, Field(strict=True, ge=0, le=MAX_PRICE_PAISE)]
+SeatCount = Annotated[int, Field(strict=True, ge=0, le=MAX_SEATS)]
+
+
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
@@ -37,8 +50,8 @@ class EventCreate(BaseModel):
     venue: EventText
     category: Category
     starts_at: StartTime
-    ticket_price_paise: int
-    seats_available: int
+    ticket_price_paise: PricePaise
+    seats_available: SeatCount
 
 
 class EventResponse(BaseModel):
