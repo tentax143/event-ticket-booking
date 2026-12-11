@@ -1,5 +1,6 @@
 """Create event: POST /api/events (PLAN §3.3, EVT)."""
 
+from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
@@ -238,3 +239,48 @@ def test_a_start_more_than_five_years_ahead_is_rejected(
     too_far = clock.now().replace(year=clock.now().year + 5) + timedelta(seconds=1)
 
     assert_rejected(app, post_event(client, admin_token, starts_at=iso(too_far)), "starts_at")
+
+
+# PLAN §3.0 bounds, written out here so the test states the contract independently of the app.
+INTEGER_BOUNDS = [
+    pytest.param("ticket_price_paise", 10_000_000, id="price"),
+    pytest.param("seats_available", 100_000, id="seats"),
+]
+
+
+@pytest.mark.parametrize(("field", "maximum"), INTEGER_BOUNDS)
+@pytest.mark.parametrize(
+    "bad",
+    [
+        pytest.param(lambda maximum: -1, id="negative"),
+        pytest.param(lambda maximum: maximum + 1, id="max+1"),
+        pytest.param(lambda maximum: 2.5, id="fraction"),
+        pytest.param(lambda maximum: 2.0, id="float"),
+        pytest.param(lambda maximum: "2", id="string"),
+        pytest.param(lambda maximum: True, id="boolean"),
+    ],
+)
+def test_a_price_or_seat_count_that_is_not_a_whole_number_in_range_is_rejected(
+    app: FastAPI,
+    client: TestClient,
+    admin_token: str,
+    field: str,
+    maximum: int,
+    bad: Callable[[int], object],
+) -> None:
+    """EVT-03 + PLAN §8.10: a JSON integer from 0 to the bound; 2.0, "2" and true are refused."""
+    assert_rejected(app, post_event(client, admin_token, **{field: bad(maximum)}), field)
+
+
+@pytest.mark.parametrize(("field", "maximum"), INTEGER_BOUNDS)
+@pytest.mark.parametrize("pick", [pytest.param(min, id="zero"), pytest.param(max, id="max")])
+def test_zero_and_the_maximum_are_accepted(
+    client: TestClient, admin_token: str, field: str, maximum: int, pick: Callable
+) -> None:
+    """EVT-03: both ends are allowed; zero seats lets an event be announced before it sells."""
+    value = pick(0, maximum)
+
+    response = post_event(client, admin_token, **{field: value})
+
+    assert response.status_code == 201
+    assert response.json()[field] == value
