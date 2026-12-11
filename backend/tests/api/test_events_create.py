@@ -8,7 +8,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, VALID_EVENT, FixedClock, auth_header, event_count, iso
+from tests.support import (
+    EVENTS_URL,
+    VALID_EVENT,
+    FixedClock,
+    auth_header,
+    event_count,
+    iso,
+    post_event,
+)
 
 
 def test_an_admin_creates_an_event_and_gets_it_back_with_an_id(
@@ -21,13 +29,6 @@ def test_an_admin_creates_an_event_and_gets_it_back_with_an_id(
     body = response.json()
     assert isinstance(body.get("id"), int)
     assert body == {"id": body["id"], **VALID_EVENT}
-
-
-def post_event(client: TestClient, token: str, **changes: object) -> Response:
-    """POST VALID_EVENT with ``changes`` applied (a value of None removes the field)."""
-    body = {**VALID_EVENT, **changes}
-    body = {field: value for field, value in body.items() if value is not None}
-    return client.post(EVENTS_URL, json=body, headers=auth_header(token))
 
 
 def test_an_event_code_is_stored_in_upper_case(client: TestClient, admin_token: str) -> None:

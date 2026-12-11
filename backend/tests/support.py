@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy import text
@@ -95,3 +96,10 @@ def event_count(app: FastAPI) -> int:
     """Number of rows in the events table, read straight from the database."""
     with app.state.session_factory() as session:
         return session.execute(text("SELECT COUNT(*) FROM events")).scalar_one()
+
+
+def post_event(client: TestClient, token: str, **changes: object) -> Response:
+    """POST VALID_EVENT with ``changes`` applied (a value of None removes the field)."""
+    body = {**VALID_EVENT, **changes}
+    body = {field: value for field, value in body.items() if value is not None}
+    return client.post(EVENTS_URL, json=body, headers=auth_header(token))

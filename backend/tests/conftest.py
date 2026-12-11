@@ -5,7 +5,7 @@ they run on that database instead, and every table is dropped and recreated befo
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -17,7 +17,15 @@ from app.db.base import Base
 from app.main import create_app
 from app.repositories.user_repository import UserRepository
 from app.services.admin_service import AdminService
-from tests.support import ADMIN, FAST_PASSWORD_HASHER, NOW, FixedClock, login
+from tests.support import (
+    ADMIN,
+    FAST_PASSWORD_HASHER,
+    NOW,
+    FixedClock,
+    login,
+    post_event,
+    register,
+)
 
 # Test-only signing key (32+ characters, like the real one must be).
 TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
@@ -64,3 +72,25 @@ def admin_token(app: FastAPI, client: TestClient) -> str:
             ADMIN["name"], ADMIN["email"], ADMIN["password"]
         )
     return login(client, ADMIN)
+
+
+@pytest.fixture
+def user_token(client: TestClient) -> str:
+    """A bearer token for Alice, a registered normal user."""
+    register(client)
+    return login(client)
+
+
+@pytest.fixture
+def make_event(client: TestClient, admin_token: str) -> Callable[..., dict]:
+    """Create an event through the API as the admin and return it.
+
+    Keyword arguments override VALID_EVENT's fields; each call needs its own ``code``.
+    """
+
+    def make(**changes: object) -> dict:
+        response = post_event(client, admin_token, **changes)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return make
