@@ -16,7 +16,11 @@ from app.api.deps import (
 from app.models import Booking, BookingStatus, Event
 from app.schemas.booking import BookingCreate, BookingResponse
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
-from app.services.errors import EventAlreadyStartedError, InsufficientSeatsError
+from app.services.errors import (
+    EventAlreadyStartedError,
+    EventNotFoundError,
+    InsufficientSeatsError,
+)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -71,6 +75,8 @@ def book_event(
 ) -> Booking:
     """BK-01: book tickets for an event at its current price."""
     event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError()
     if event.starts_at <= clock.now():
         raise EventAlreadyStartedError()
     if event.seats_available < payload.tickets:
