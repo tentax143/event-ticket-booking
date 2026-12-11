@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { Button } from './Button'
 
 function navClass({ isActive }: { isActive: boolean }) {
   return `rounded-md px-3 py-2 text-sm font-medium ${
@@ -9,7 +10,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 
 /** The signed-in shell: a header with navigation and the user's name, and the page below it. */
 export function Layout() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
@@ -27,7 +28,12 @@ export function Layout() {
               </NavLink>
             )}
           </nav>
-          <span className="text-sm text-slate-700">{user?.name}</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-slate-700">{user?.name}</span>
+            <Button variant="secondary" onClick={logout}>
+              Log out
+            </Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
