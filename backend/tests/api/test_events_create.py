@@ -150,3 +150,22 @@ def test_a_name_or_venue_is_stored_trimmed_up_to_200_characters(
 
     assert response.status_code == 201
     assert response.json()[field] == stored
+
+
+@pytest.mark.parametrize("category", ["jazz", "Concert", "", "concerts"])
+def test_an_unknown_category_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, category: str
+) -> None:
+    """EVT-03: the category is one of a fixed list, matched exactly (PLAN §8.12)."""
+    assert_rejected(app, post_event(client, admin_token, category=category), "category")
+
+
+@pytest.mark.parametrize("category", ["concert", "conference", "sports", "theatre", "other"])
+def test_every_listed_category_is_accepted(
+    client: TestClient, admin_token: str, category: str
+) -> None:
+    """EVT-03: concert, conference, sports, theatre and other."""
+    response = post_event(client, admin_token, category=category)
+
+    assert response.status_code == 201
+    assert response.json()["category"] == category
