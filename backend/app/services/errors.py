@@ -61,3 +61,14 @@ class EmailTakenError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("An account with this email already exists.")
+
+
+class EmailBelongsToUserError(ConflictError):
+    """ROLE-03: the admin email belongs to a normal user, who is never promoted."""
+
+    code = "EMAIL_BELONGS_TO_USER"
+
+    def __init__(self, email: str) -> None:
+        super().__init__(
+            f"{email} belongs to an existing normal user, and create-admin never promotes accounts."
+        )
