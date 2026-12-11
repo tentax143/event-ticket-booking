@@ -110,3 +110,26 @@ def test_create_admin_refuses_to_promote_an_existing_normal_user(
     assert exit_code == 1
     assert user_rows(app) == before
     assert ALICE["email"] in capsys.readouterr().err
+
+
+def test_admin_email_is_stored_trimmed_and_lower_cased(
+    app: FastAPI, client: TestClient, admin_env: pytest.MonkeyPatch
+) -> None:
+    """ROLE-03 + AUTH-02: ADMIN_EMAIL is normalised exactly like a registration email."""
+    admin_env.setenv("ADMIN_EMAIL", "  Admin@Example.COM ")
+
+    assert create_admin() == 0
+
+    assert [email for email, _role, _hash in user_rows(app)] == [ADMIN["email"]]
+
+
+def test_a_case_variant_of_a_normal_users_email_is_still_refused(
+    app: FastAPI, client: TestClient, admin_env: pytest.MonkeyPatch
+) -> None:
+    """ROLE-03: "  ALICE@example.COM " is Alice's account, so it cannot become a second admin."""
+    register(client)
+    before = user_rows(app)
+    admin_env.setenv("ADMIN_EMAIL", "  ALICE@example.COM ")
+
+    assert create_admin() == 1
+    assert user_rows(app) == before
