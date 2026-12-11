@@ -212,3 +212,52 @@ def test_booking_without_a_token_answers_401(
     assert (response.status_code, response.json()["code"]) == (401, "NOT_AUTHENTICATED")
     assert seats_available(app, event["id"]) == 5
     assert booking_count(app) == 0
+
+
+def test_the_price_is_captured_when_booking(
+    app: FastAPI,
+    client: TestClient,
+    admin_token: str,
+    user_token: str,
+    make_event: Callable[..., dict],
+) -> None:
+    """BK-10: a later price change does not touch earlier bookings, only new ones."""
+    event = make_event(ticket_price_paise=1_000)
+    first = book(client, user_token, event["id"], tickets=2).json()
+    details = {key: event[key] for key in ("code", "name", "venue", "category", "starts_at")}
+    updated = client.put(
+        f"{EVENTS_URL}/{event['id']}",
+        json={**details, "ticket_price_paise": 1_500},
+        headers=auth_header(admin_token),
+    )
+    assert updated.status_code == 200
+
+    second = book(client, user_token, event["id"], tickets=2).json()
+
+    assert (first["total_price_paise"], second["total_price_paise"]) == (2_000, 3_000)
+    stored = [(b["unit_price_paise"], b["total_price_paise"]) for b in stored_bookings(app)]
+    assert stored == [(1_000, 2_000), (1_500, 3_000)]
+
+
+def test_a_user_may_book_the_same_event_again(
+    app: FastAPI, client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """BK-12: each booking is its own record, and each one takes its seats."""
+    event = make_event(seats_available=10)
+
+    first = book(client, user_token, event["id"], tickets=2)
+    second = book(client, user_token, event["id"], tickets=3)
+
+    assert (first.status_code, second.status_code) == (201, 201)
+    assert first.json()["id"] != second.json()["id"]
+    assert booking_count(app) == 2
+    assert seats_available(app, event["id"]) == 5
+
+
+def test_an_admin_can_book_like_any_user(
+    client: TestClient, admin_token: str, make_event: Callable[..., dict]
+) -> None:
+    """ROLE-04 (book): admins can use every user endpoint (PLAN §8.8)."""
+    event = make_event()
+
+    assert book(client, admin_token, event["id"]).status_code == 201
