@@ -165,3 +165,49 @@ def test_a_booking_id_outside_the_range_answers_400(
 
     assert response.status_code == 400, response.text
     assert "booking_id" in [error["field"] for error in response.json()["errors"]]
+
+
+def test_a_cancelled_booking_is_kept_whole(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    make_event: Callable[..., dict],
+) -> None:
+    """CAN-06 + MY-02 (cancelled): the row stays, with its tickets and total, and is listed."""
+    event = make_event(ticket_price_paise=1_000)
+    booking = book_tickets(client, user_token, event["id"], tickets=3)
+
+    cancelled = cancel(client, user_token, booking["id"]).json()
+
+    [stored] = stored_bookings(app)
+    assert (stored["tickets"], stored["total_price_paise"]) == (3, 3_000)
+    mine = client.get("/api/bookings/me", headers=auth_header(user_token)).json()
+    assert mine == [cancelled]
+
+
+def test_an_event_whose_bookings_are_all_cancelled_cannot_be_deleted(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    admin_token: str,
+    make_event: Callable[..., dict],
+) -> None:
+    """DEL-02 (cancelled): a cancelled booking is still a record of the event, so 409."""
+    event = make_event()
+    booking = book_tickets(client, user_token, event["id"])
+    cancel(client, user_token, booking["id"])
+
+    response = client.delete(f"/api/events/{event['id']}", headers=auth_header(admin_token))
+
+    assert (response.status_code, response.json()["code"]) == (409, "EVENT_HAS_BOOKINGS")
+    assert len(stored_bookings(app)) == 1
+
+
+def test_an_admin_can_cancel_their_own_booking(
+    client: TestClient, admin_token: str, make_event: Callable[..., dict]
+) -> None:
+    """ROLE-04 (cancel own): admins book and cancel like any user."""
+    event = make_event()
+    booking = book_tickets(client, admin_token, event["id"])
+
+    assert cancel(client, admin_token, booking["id"]).status_code == 200
