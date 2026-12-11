@@ -68,6 +68,8 @@ def book_event(
 
 
 @router.post("/{event_id}/add-seats", response_model=EventResponse)
-def add_seats(event_id: EventId, payload: SeatsAdd, events: EventServiceDep) -> Event:
-    """SEAT-01: add seats to an event."""
+def add_seats(
+    event_id: EventId, payload: SeatsAdd, events: EventServiceDep, _admin: AdminDep
+) -> Event:
+    """SEAT-01: an admin adds seats to an event."""
     return events.add_seats(event_id, payload.seats)
