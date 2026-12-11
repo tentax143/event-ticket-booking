@@ -5,6 +5,7 @@ so importing this module never requires secrets such as ``JWT_SECRET``.
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pwdlib import PasswordHash
 
 from app.api.errors import register_exception_handlers
@@ -34,6 +35,15 @@ def create_app(
     app.state.session_factory = create_session_factory(engine)
     app.state.password_hasher = password_hasher or default_password_hasher()
     app.state.clock = clock or SystemClock()
+    if settings.cors_origins:
+        # Only the listed origins, never a wildcard. The token travels in the Authorization
+        # header, not in a cookie, so credentials (cookies) stay disallowed.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)

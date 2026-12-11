@@ -1,7 +1,9 @@
 """Application settings, read from environment variables or a local ``.env`` file."""
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Annotated
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class DatabaseSettings(BaseSettings):
@@ -20,3 +22,14 @@ class Settings(DatabaseSettings):
     # well-known secret; 32+ characters because shorter HMAC keys are brute-forceable.
     jwt_secret: str = Field(min_length=32)
     access_token_expire_minutes: int = 60
+    # Web origins allowed to call the API from another origin, e.g. "https://app.example.com".
+    # Empty by default: the deployed frontend shares the API's origin, so it needs no CORS.
+    cors_origins: Annotated[list[str], NoDecode] = []
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_origins(cls, value: object) -> object:
+        """CORS_ORIGINS is a comma-separated list; blanks around each origin are ignored."""
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
