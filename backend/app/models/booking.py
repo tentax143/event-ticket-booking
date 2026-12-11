@@ -34,5 +34,7 @@ class Booking(Base):
     total_price_paise: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(16))
     booked_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    # Set when the booking is cancelled (CAN-01); the row itself is never deleted (CAN-06).
+    cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     event: Mapped[Event] = relationship()

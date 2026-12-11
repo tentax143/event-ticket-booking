@@ -14,6 +14,10 @@ class BookingRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def get(self, booking_id: int) -> Booking | None:
+        """The booking with this id, if any."""
+        return self._session.get(Booking, booking_id)
+
     def list_for_user(self, user_id: int) -> Sequence[Booking]:
         """Every booking the user made, newest first: booked_at, then id, descending (MY-02).
 

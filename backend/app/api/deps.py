@@ -96,3 +96,4 @@ AdminDep = Annotated[User, Depends(require_admin)]
 
 # A path id the database could hold (PLAN §3.0); anything else is a 400, never a lookup.
 EventId = Annotated[int, Path(ge=1, le=MAX_ID)]
+BookingId = Annotated[int, Path(ge=1, le=MAX_ID)]

@@ -31,6 +31,15 @@ class BookingService:
         """MY-01: the caller's bookings and no one else's."""
         return self._bookings.list_for_user(user.id)
 
+    def cancel(self, booking_id: int, user: User) -> Booking:
+        """CAN-01: cancel the whole booking and give its seats back to the event."""
+        booking = self._bookings.get(booking_id)
+        booking.status = BookingStatus.CANCELLED
+        booking.cancelled_at = self._clock.now()
+        booking.event.seats_available += booking.tickets
+        self._session.commit()
+        return booking
+
     def book(self, event_id: int, user: User, tickets: int) -> Booking:
         """BK-01: take ``tickets`` seats and record a confirmed booking at today's price.
 

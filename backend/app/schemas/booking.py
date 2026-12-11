@@ -47,4 +47,5 @@ class BookingResponse(BaseModel):
     total_price_paise: int
     status: str
     booked_at: datetime
+    cancelled_at: datetime | None
     event: EventSummary
