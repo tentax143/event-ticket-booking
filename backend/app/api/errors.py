@@ -7,6 +7,7 @@ lists ``{"field", "message"}`` pairs and is only present for validation failures
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.services.errors import (
     AuthenticationError,
@@ -18,6 +19,12 @@ from app.services.errors import (
 
 # Pydantic error locations start with where the value came from, e.g. ("body", "email").
 _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
+
+# Codes for the errors the framework raises itself (unknown route, wrong method).
+_CODE_BY_FRAMEWORK_STATUS = {
+    status.HTTP_404_NOT_FOUND: "NOT_FOUND",
+    status.HTTP_405_METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
+}
 
 # Which HTTP status each kind of domain error becomes. Subclasses inherit their parent's status,
 # so a new rule only needs a new error class, not a new handler.
@@ -33,6 +40,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     """Install the handlers on ``app``."""
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
     app.add_exception_handler(DomainError, _handle_domain_error)
+    app.add_exception_handler(StarletteHTTPException, _handle_framework_error)
 
 
 def _handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -62,6 +70,18 @@ def _handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
         content["detail"] = f"{exc.field}: {exc.message}"
         content["errors"] = [{"field": exc.field, "message": exc.message}]
     return JSONResponse(status_code=status_code, content=content, headers=headers)
+
+
+def _handle_framework_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """ERR-01: routing errors use the envelope too, keeping headers such as ``Allow``."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "code": _CODE_BY_FRAMEWORK_STATUS.get(exc.status_code, "HTTP_ERROR"),
+            "detail": exc.detail,
+        },
+        headers=exc.headers,
+    )
 
 
 def _status_for(exc: DomainError) -> int:
