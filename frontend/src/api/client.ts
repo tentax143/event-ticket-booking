@@ -11,14 +11,20 @@ export type ApiClient = {
   request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T>
 }
 
-export function createApiClient({ baseUrl = '' }: ApiClientOptions = {}): ApiClient {
+export function createApiClient({
+  baseUrl = '',
+  getToken = () => null,
+}: ApiClientOptions = {}): ApiClient {
   return {
     async request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
       // Node's fetch (used in tests) refuses relative URLs, so always resolve to an absolute one.
       const url = new URL(path, baseUrl || window.location.origin)
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      const token = getToken()
+      if (token) headers.Authorization = `Bearer ${token}`
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: body === undefined ? undefined : JSON.stringify(body),
       })
       if (response.status === 204) return undefined as T
