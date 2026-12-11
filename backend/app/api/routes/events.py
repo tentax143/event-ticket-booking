@@ -24,9 +24,10 @@ def search_events(
     _user: CurrentUserDep,
     name: str | None = None,
     venue: str | None = None,
+    category: str | None = None,
 ) -> Sequence[Event]:
-    """SRCH-01/06/07/09: search the upcoming events."""
-    return events.search(name=name, venue=venue)
+    """SRCH-01/03/06/07/09: search the upcoming events."""
+    return events.search(name=name, venue=venue, category=category)
 
 
 @router.get("", response_model=list[EventResponse])

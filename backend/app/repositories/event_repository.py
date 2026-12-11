@@ -28,14 +28,20 @@ class EventRepository:
         return self._session.scalars(query).all()
 
     def search_starting_after(
-        self, moment: datetime, name: str | None, venue: str | None
+        self, moment: datetime, name: str | None, venue: str | None, category: str | None
     ) -> Sequence[Event]:
-        """Upcoming events whose name/venue contain the given text, ignoring case (SRCH-01)."""
+        """Upcoming events matching every filter given.
+
+        Name and venue are case-insensitive substrings (SRCH-01); category matches exactly
+        (SRCH-03).
+        """
         query = select(Event).where(Event.starts_at > moment)
         if name:
             query = query.where(Event.name.ilike(f"%{name}%"))
         if venue:
             query = query.where(Event.venue.ilike(f"%{venue}%"))
+        if category:
+            query = query.where(Event.category == category)
         return self._session.scalars(query.order_by(Event.starts_at, Event.id)).all()
 
     def add(self, event: Event) -> Event:
