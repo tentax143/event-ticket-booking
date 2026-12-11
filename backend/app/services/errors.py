@@ -37,6 +37,19 @@ class NotAuthenticatedError(AuthenticationError):
         super().__init__("Missing or invalid access token.")
 
 
+class PermissionDeniedError(DomainError):
+    """The caller is identified but not allowed to do this."""
+
+
+class AdminRequiredError(PermissionDeniedError):
+    """ROLE-01: the endpoint is for admins only."""
+
+    code = "ADMIN_REQUIRED"
+
+    def __init__(self) -> None:
+        super().__init__("Only administrators can do this.")
+
+
 class ConflictError(DomainError):
     """The request is valid but conflicts with the current state of a resource."""
 

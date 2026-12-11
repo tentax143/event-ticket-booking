@@ -7,10 +7,10 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.models import User
+from app.models import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
-from app.services.errors import NotAuthenticatedError
+from app.services.errors import AdminRequiredError, NotAuthenticatedError
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -48,3 +48,16 @@ def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(current_user: CurrentUserDep) -> User:
+    """The current user if they are an admin (ROLE-01), otherwise AdminRequiredError.
+
+    It depends on get_current_user, so a missing or invalid token is refused first (ROLE-02).
+    """
+    if current_user.role != Role.ADMIN:
+        raise AdminRequiredError()
+    return current_user
+
+
+AdminDep = Annotated[User, Depends(require_admin)]
