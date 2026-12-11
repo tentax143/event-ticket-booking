@@ -8,7 +8,13 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import AdminDep, BookingServiceDep, CurrentUserDep, EventId, EventServiceDep
 from app.models import Booking, Event
 from app.schemas.booking import BookingCreate, BookingResponse
-from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
+from app.schemas.event import (
+    EventCreate,
+    EventResponse,
+    EventSearchParams,
+    EventUpdate,
+    SeatsAdd,
+)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -59,3 +65,9 @@ def book_event(
 ) -> Booking:
     """BK-01: any logged-in user (admins too, ROLE-04) books tickets for an event."""
     return bookings.book(event_id, user, payload.tickets)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_seats(event_id: EventId, payload: SeatsAdd, events: EventServiceDep) -> Event:
+    """SEAT-01: add seats to an event."""
+    return events.add_seats(event_id, payload.seats)

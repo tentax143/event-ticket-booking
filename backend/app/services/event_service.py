@@ -66,6 +66,13 @@ class EventService:
         self._events.delete(event)
         self._session.commit()
 
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        """SEAT-01: grow the event's seats_available by ``seats``."""
+        event = require_event(self._events, event_id)
+        event.seats_available += seats
+        self._session.commit()
+        return event
+
     def list_upcoming(self) -> Sequence[Event]:
         """LIST-02: events that have not started, so ``now < starts_at`` (PLAN §3.0)."""
         return self.search(EventSearchParams())

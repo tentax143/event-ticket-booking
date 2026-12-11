@@ -84,6 +84,12 @@ class EventUpdate(EventDetails):
     """
 
 
+class SeatsAdd(BaseModel):
+    """Body of POST /api/events/{id}/add-seats."""
+
+    seats: int
+
+
 class EventResponse(BaseModel):
     """An event as the API returns it."""
 
