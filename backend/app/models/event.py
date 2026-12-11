@@ -33,3 +33,7 @@ class Event(Base):
     starts_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
     ticket_price_paise: Mapped[int] = mapped_column(BigInteger)
     seats_available: Mapped[int]
+
+    def has_started(self, now: datetime) -> bool:
+        """PLAN §8.2: an event has started from its start time on, exactly ``now`` included."""
+        return self.starts_at <= now

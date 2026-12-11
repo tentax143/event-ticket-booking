@@ -46,7 +46,7 @@ class EventService:
         event a 409 (UPD-02). An event never conflicts with its own code (UPD-03).
         """
         self._check_start(data)
-        event = self._get(event_id)
+        event = require_event(self._events, event_id)
         holder = self._events.get_by_code(data.code)
         if holder is not None and holder.id != event.id:
             raise EventCodeTakenError()
@@ -60,7 +60,7 @@ class EventService:
 
         A started event may be deleted (DEL-04): only editing is blocked once it starts.
         """
-        event = self._get(event_id)
+        event = require_event(self._events, event_id)
         if self._events.has_bookings(event):
             raise EventHasBookingsError()
         self._events.delete(event)
@@ -77,13 +77,6 @@ class EventService:
         """
         return self._events.search_starting_after(self._clock.now(), filters)
 
-    def _get(self, event_id: int) -> Event:
-        """The event with this id; EVENT_NOT_FOUND (404) when there is none."""
-        event = self._events.get(event_id)
-        if event is None:
-            raise EventNotFoundError()
-        return event
-
     def _check_start(self, data: EventDetails) -> None:
         """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""
         now = self._clock.now()
@@ -91,3 +84,11 @@ class EventService:
             raise InvalidInputError("starts_at", "Must be after the current time.")
         if data.starts_at > latest_event_start(now):
             raise InvalidInputError("starts_at", f"Must be at most {MAX_YEARS_AHEAD} years ahead.")
+
+
+def require_event(events: EventRepository, event_id: int) -> Event:
+    """The event with this id; EVENT_NOT_FOUND (404) when there is none (UPD-05, DEL-03, BK-08)."""
+    event = events.get(event_id)
+    if event is None:
+        raise EventNotFoundError()
+    return event

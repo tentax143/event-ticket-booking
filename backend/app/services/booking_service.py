@@ -1,0 +1,57 @@
+"""Booking use cases. Owns the transaction of each one."""
+
+from sqlalchemy.orm import Session
+
+from app.core.clock import Clock
+from app.models import Booking, BookingStatus, User
+from app.repositories.booking_repository import BookingRepository
+from app.repositories.event_repository import EventRepository
+from app.services.errors import EventAlreadyStartedError, InsufficientSeatsError
+from app.services.event_service import require_event
+
+
+class BookingService:
+    """Booking tickets (and, from later slices, listing and cancelling bookings)."""
+
+    def __init__(
+        self,
+        session: Session,
+        events: EventRepository,
+        bookings: BookingRepository,
+        clock: Clock,
+    ) -> None:
+        self._session = session
+        self._events = events
+        self._bookings = bookings
+        self._clock = clock
+
+    def book(self, event_id: int, user: User, tickets: int) -> Booking:
+        """BK-01: take ``tickets`` seats and record a confirmed booking at today's price.
+
+        Checks run in the order PLAN §3.0 gives: unknown event 404 (BK-08), then started 409,
+        which wins over sold out (BK-07), then too few seats 409 (BK-02/03). The seat count and
+        the booking change in one commit.
+
+        This is the plain read-check-write the Slice 8 plan asks for; two concurrent bookings can
+        both pass the check. Slice 12 (CONC-01) replaces it with one conditional UPDATE.
+        """
+        event = require_event(self._events, event_id)
+        now = self._clock.now()
+        if event.has_started(now):
+            raise EventAlreadyStartedError()
+        if event.seats_available < tickets:
+            raise InsufficientSeatsError()
+        event.seats_available -= tickets
+        booking = self._bookings.add(
+            Booking(
+                user_id=user.id,
+                event=event,
+                tickets=tickets,
+                unit_price_paise=event.ticket_price_paise,
+                total_price_paise=event.ticket_price_paise * tickets,
+                status=BookingStatus.CONFIRMED,
+                booked_at=now,
+            )
+        )
+        self._session.commit()
+        return booking

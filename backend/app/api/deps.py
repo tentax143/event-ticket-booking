@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 from app.core.clock import Clock
 from app.core.limits import MAX_ID
 from app.models import Role, User
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.booking_service import BookingService
 from app.services.errors import AdminRequiredError, NotAuthenticatedError
 from app.services.event_service import EventService
 
@@ -52,6 +54,14 @@ def get_event_service(session: SessionDep, clock: ClockDep) -> EventService:
 
 
 EventServiceDep = Annotated[EventService, Depends(get_event_service)]
+
+
+def get_booking_service(session: SessionDep, clock: ClockDep) -> BookingService:
+    """The booking service, wired to this request's session and the domain clock."""
+    return BookingService(session, EventRepository(session), BookingRepository(session), clock)
+
+
+BookingServiceDep = Annotated[BookingService, Depends(get_booking_service)]
 
 # auto_error=False: a missing header raises our own error, so every authentication failure
 # gets the same envelope (PLAN §5.5) instead of FastAPI's built-in {"detail": ...} body.

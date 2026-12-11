@@ -5,22 +5,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import (
-    AdminDep,
-    ClockDep,
-    CurrentUserDep,
-    EventId,
-    EventServiceDep,
-    SessionDep,
-)
-from app.models import Booking, BookingStatus, Event
+from app.api.deps import AdminDep, BookingServiceDep, CurrentUserDep, EventId, EventServiceDep
+from app.models import Booking, Event
 from app.schemas.booking import BookingCreate, BookingResponse
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
-from app.services.errors import (
-    EventAlreadyStartedError,
-    EventNotFoundError,
-    InsufficientSeatsError,
-)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -67,30 +55,7 @@ def delete_event(event_id: EventId, events: EventServiceDep, _admin: AdminDep) -
     "/{event_id}/book", status_code=status.HTTP_201_CREATED, response_model=BookingResponse
 )
 def book_event(
-    event_id: EventId,
-    payload: BookingCreate,
-    session: SessionDep,
-    clock: ClockDep,
-    user: CurrentUserDep,
+    event_id: EventId, payload: BookingCreate, bookings: BookingServiceDep, user: CurrentUserDep
 ) -> Booking:
-    """BK-01: book tickets for an event at its current price."""
-    event = session.get(Event, event_id)
-    if event is None:
-        raise EventNotFoundError()
-    if event.starts_at <= clock.now():
-        raise EventAlreadyStartedError()
-    if event.seats_available < payload.tickets:
-        raise InsufficientSeatsError()
-    event.seats_available -= payload.tickets
-    booking = Booking(
-        user_id=user.id,
-        event=event,
-        tickets=payload.tickets,
-        unit_price_paise=event.ticket_price_paise,
-        total_price_paise=event.ticket_price_paise * payload.tickets,
-        status=BookingStatus.CONFIRMED,
-        booked_at=clock.now(),
-    )
-    session.add(booking)
-    session.commit()
-    return booking
+    """BK-01: any logged-in user (admins too, ROLE-04) books tickets for an event."""
+    return bookings.book(event_id, user, payload.tickets)
