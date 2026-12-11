@@ -1,13 +1,13 @@
 """Event endpoints."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep
 from app.models import Event
-from app.schemas.event import EventCreate, EventResponse
+from app.schemas.event import EventCreate, EventResponse, EventSearchParams
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -21,26 +21,12 @@ def create_event(payload: EventCreate, events: EventServiceDep, _admin: AdminDep
 # Declared before any "/{event_id}" route (Slice 7), which would otherwise read "search" as an id.
 @router.get("/search", response_model=list[EventResponse])
 def search_events(
+    params: Annotated[EventSearchParams, Query()],
     events: EventServiceDep,
     _user: CurrentUserDep,
-    name: str | None = None,
-    venue: str | None = None,
-    category: str | None = None,
-    date_from: datetime | None = None,
-    date_to: datetime | None = None,
-    price_min: int | None = None,
-    price_max: int | None = None,
 ) -> Sequence[Event]:
     """SRCH-01/03/04/05/06/07/09: search the upcoming events."""
-    return events.search(
-        name=name,
-        venue=venue,
-        category=category,
-        date_from=date_from,
-        date_to=date_to,
-        price_min=price_min,
-        price_max=price_max,
-    )
+    return events.search(**params.model_dump())
 
 
 @router.get("", response_model=list[EventResponse])

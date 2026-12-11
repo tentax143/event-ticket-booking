@@ -10,6 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    model_validator,
 )
 
 from app.core.limits import MAX_PRICE_PAISE, MAX_SEATS
@@ -67,3 +68,27 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ticket_price_paise: int
     seats_available: int
+
+
+class EventSearchParams(BaseModel):
+    """Query parameters of GET /api/events/search. Every filter is optional (SRCH-06)."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    price_min: int | None = None
+    price_max: int | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_blank_values(cls, values: object) -> object:
+        """SRCH-06: an empty or all-spaces value means the filter is not used."""
+        if isinstance(values, dict):
+            return {
+                key: value
+                for key, value in values.items()
+                if not (isinstance(value, str) and not value.strip())
+            }
+        return values
