@@ -6,7 +6,13 @@ check side-effects the API does not expose (such as the stored password hash).
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy import text
+
+# Argon2id at its minimum cost: still a real salted argon2 hash (AUTH-05 checks it), about 1000x
+# faster than the production parameters, which would add ~80 ms to every register + login.
+FAST_PASSWORD_HASHER = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),))
 
 ALICE = {"name": "Alice Smith", "email": "alice@example.com", "password": "correct-horse-42"}
 # The account the seed command provisions in tests (ADMIN_EMAIL / ADMIN_PASSWORD).

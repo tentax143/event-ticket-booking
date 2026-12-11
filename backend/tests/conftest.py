@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.db.base import Base
 from app.main import create_app
+from tests.support import FAST_PASSWORD_HASHER
 
 # Test-only signing key (32+ characters, like the real one must be).
 TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
@@ -26,7 +27,7 @@ def settings(tmp_path: Path) -> Settings:
 @pytest.fixture
 def app(settings: Settings) -> Iterator[FastAPI]:
     """A new app on its own database, so no state leaks between tests."""
-    application = create_app(settings)
+    application = create_app(settings, password_hasher=FAST_PASSWORD_HASHER)
     Base.metadata.create_all(application.state.engine)
     yield application
     application.state.engine.dispose()

@@ -9,9 +9,11 @@ import sys
 from collections.abc import Sequence
 from typing import Annotated
 
+from pwdlib import PasswordHash
 from pydantic import AfterValidator, EmailStr, ValidationError
 
 from app.core.config import DatabaseSettings
+from app.core.security import default_password_hasher
 from app.db.session import create_db_engine, create_session_factory
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import Password, PersonName, normalise_email
@@ -31,10 +33,15 @@ class AdminSettings(DatabaseSettings):
     admin_name: PersonName = "Admin"
 
 
-def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    env_file: str | None = ".env",
+    password_hasher: PasswordHash | None = None,
+) -> int:
     """Run the command named in ``argv`` and return the process exit code.
 
-    ``env_file`` is the dotenv file to read besides the environment; tests pass ``None``.
+    ``env_file`` is the dotenv file to read besides the environment; tests pass ``None``, and a
+    cheap ``password_hasher``.
     """
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -45,7 +52,7 @@ def main(argv: Sequence[str] | None = None, env_file: str | None = ".env") -> in
     except ValidationError as exc:
         _report_invalid_settings(exc)
         return 2
-    return _create_admin(settings)
+    return _create_admin(settings, password_hasher or default_password_hasher())
 
 
 def _report_invalid_settings(exc: ValidationError) -> None:
@@ -55,7 +62,7 @@ def _report_invalid_settings(exc: ValidationError) -> None:
         print(f"Invalid configuration: {variable}: {error['msg']}", file=sys.stderr)
 
 
-def _create_admin(settings: AdminSettings) -> int:
+def _create_admin(settings: AdminSettings, hasher: PasswordHash) -> int:
     """Run AdminService.ensure_admin and turn its outcome into a message and an exit code.
 
     0: created, or already an admin (safe to re-run). 1: the email belongs to a normal user, so
@@ -64,7 +71,7 @@ def _create_admin(settings: AdminSettings) -> int:
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
-            outcome = AdminService(session, UserRepository(session)).ensure_admin(
+            outcome = AdminService(session, UserRepository(session), hasher).ensure_admin(
                 settings.admin_name, settings.admin_email, settings.admin_password
             )
     except EmailBelongsToUserError as exc:

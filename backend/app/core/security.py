@@ -5,9 +5,6 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from pwdlib import PasswordHash
 
-# Argon2id with pwdlib's recommended parameters; each hash carries its own random salt.
-_password_hasher = PasswordHash.recommended()
-
 # The only algorithm accepted when decoding, so a token cannot choose a weaker one.
 JWT_ALGORITHM = "HS256"
 
@@ -16,14 +13,13 @@ JWT_ALGORITHM = "HS256"
 InvalidTokenError = jwt.InvalidTokenError
 
 
-def hash_password(password: str) -> str:
-    """Return a salted Argon2 hash of ``password`` (AUTH-05: never store the plain password)."""
-    return _password_hasher.hash(password)
+def default_password_hasher() -> PasswordHash:
+    """Argon2id with pwdlib's recommended parameters (AUTH-05: only salted hashes are stored).
 
-
-def verify_password(password: str, password_hash: str) -> bool:
-    """Whether ``password`` matches the stored ``password_hash``."""
-    return _password_hasher.verify(password, password_hash)
+    Every hash records its own salt and cost parameters, so hashes made with other settings (such
+    as the cheap ones the tests inject) still verify.
+    """
+    return PasswordHash.recommended()
 
 
 def create_access_token(user_id: int, secret: str, expires_in: timedelta) -> str:

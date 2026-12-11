@@ -2,9 +2,9 @@
 
 from enum import StrEnum
 
+from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.errors import EmailBelongsToUserError
@@ -20,9 +20,10 @@ class AdminOutcome(StrEnum):
 class AdminService:
     """Creates the admin account. Admins never come from self-registration (AUTH-04)."""
 
-    def __init__(self, session: Session, users: UserRepository) -> None:
+    def __init__(self, session: Session, users: UserRepository, hasher: PasswordHash) -> None:
         self._session = session
         self._users = users
+        self._hasher = hasher
 
     def ensure_admin(self, name: str, email: str, password: str) -> AdminOutcome:
         """Make sure an admin with ``email`` (already normalised) exists; safe to repeat.
@@ -38,7 +39,7 @@ class AdminService:
         if existing is not None:
             return AdminOutcome.ALREADY_ADMIN
         self._users.add(
-            User(name=name, email=email, password_hash=hash_password(password), role=Role.ADMIN)
+            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.ADMIN)
         )
         self._session.commit()
         return AdminOutcome.CREATED

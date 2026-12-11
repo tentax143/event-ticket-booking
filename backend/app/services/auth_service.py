@@ -2,16 +2,11 @@
 
 from datetime import timedelta
 
+from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.security import (
-    InvalidTokenError,
-    create_access_token,
-    hash_password,
-    read_access_token,
-    verify_password,
-)
+from app.core.security import InvalidTokenError, create_access_token, read_access_token
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
@@ -20,10 +15,13 @@ from app.services.errors import EmailTakenError, InvalidCredentialsError, NotAut
 class AuthService:
     """Registration, login and token-based identification. Owns each use case's transaction."""
 
-    def __init__(self, session: Session, users: UserRepository, settings: Settings) -> None:
+    def __init__(
+        self, session: Session, users: UserRepository, settings: Settings, hasher: PasswordHash
+    ) -> None:
         self._session = session
         self._users = users
         self._settings = settings
+        self._hasher = hasher
 
     def register(self, name: str, email: str, password: str) -> User:
         """Create a normal user.
@@ -35,7 +33,7 @@ class AuthService:
         if self._users.get_by_email(email) is not None:
             raise EmailTakenError()
         user = self._users.add(
-            User(name=name, email=email, password_hash=hash_password(password), role=Role.USER)
+            User(name=name, email=email, password_hash=self._hasher.hash(password), role=Role.USER)
         )
         self._session.commit()
         return user
@@ -47,7 +45,7 @@ class AuthService:
         never reveals which emails are registered.
         """
         user = self._users.get_by_email(email)
-        if user is None or not verify_password(password, user.password_hash):
+        if user is None or not self._hasher.verify(password, user.password_hash):
             raise InvalidCredentialsError()
         token = create_access_token(
             user.id,

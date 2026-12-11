@@ -3,8 +3,9 @@
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pwdlib import PasswordHash
 from sqlalchemy import text
+
+from app.core.security import default_password_hasher
 
 REGISTER_URL = "/api/auth/register"
 VALID_USER = {"name": "Alice Smith", "email": "alice@example.com", "password": "correct-horse-42"}
@@ -46,7 +47,7 @@ def test_password_is_stored_only_as_a_salted_argon2_hash(app: FastAPI, client: T
     assert VALID_USER["password"] not in stored.values()
     password_hash = stored.get("password_hash") or ""
     assert password_hash.startswith("$argon2")
-    assert PasswordHash.recommended().verify(VALID_USER["password"], password_hash)
+    assert default_password_hasher().verify(VALID_USER["password"], password_hash)
 
 
 def test_registering_an_existing_email_is_rejected_with_409(

@@ -26,8 +26,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 def get_auth_service(request: Request, session: SessionDep) -> AuthService:
-    """The account service, wired to this request's session and the app's settings."""
-    return AuthService(session, UserRepository(session), request.app.state.settings)
+    """The account service, wired to this request's session and the app's settings and hasher."""
+    state = request.app.state
+    return AuthService(session, UserRepository(session), state.settings, state.password_hasher)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]

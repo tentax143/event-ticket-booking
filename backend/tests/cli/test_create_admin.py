@@ -11,7 +11,15 @@ from fastapi.testclient import TestClient
 
 from app.cli import main
 from app.core.config import Settings
-from tests.support import ADMIN, ALICE, auth_header, login, register, user_rows
+from tests.support import (
+    ADMIN,
+    ALICE,
+    FAST_PASSWORD_HASHER,
+    auth_header,
+    login,
+    register,
+    user_rows,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -28,7 +36,7 @@ def admin_env(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> pytest.Mon
 
 def create_admin() -> int:
     """Run ``create-admin`` in-process, reading only the environment (never a local .env file)."""
-    return main(["create-admin"], env_file=None)
+    return main(["create-admin"], env_file=None, password_hasher=FAST_PASSWORD_HASHER)
 
 
 def test_create_admin_creates_an_admin_who_can_log_in(
