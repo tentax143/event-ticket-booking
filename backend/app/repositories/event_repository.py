@@ -39,6 +39,10 @@ class EventRepository:
         )
         return self._session.scalars(query).all()
 
+    def delete(self, event: Event) -> None:
+        """Stage the removal of ``event``."""
+        self._session.delete(event)
+
     def add(self, event: Event) -> Event:
         """Stage a new event and flush so it gets its id."""
         self._session.add(event)

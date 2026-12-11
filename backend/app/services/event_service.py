@@ -41,9 +41,7 @@ class EventService:
         event a 409 (UPD-02). An event never conflicts with its own code (UPD-03).
         """
         self._check_start(data)
-        event = self._events.get(event_id)
-        if event is None:
-            raise EventNotFoundError()
+        event = self._get(event_id)
         holder = self._events.get_by_code(data.code)
         if holder is not None and holder.id != event.id:
             raise EventCodeTakenError()
@@ -51,6 +49,14 @@ class EventService:
             setattr(event, field, value)
         self._session.commit()
         return event
+
+    def delete(self, event_id: int) -> None:
+        """DEL-01: remove an event; an unknown id is a 404 (DEL-03).
+
+        A started event may be deleted (DEL-04): only editing is blocked once it starts.
+        """
+        self._events.delete(self._get(event_id))
+        self._session.commit()
 
     def list_upcoming(self) -> Sequence[Event]:
         """LIST-02: events that have not started, so ``now < starts_at`` (PLAN §3.0)."""
@@ -62,6 +68,13 @@ class EventService:
         With no filters this is exactly the list (SRCH-06): both run the same query.
         """
         return self._events.search_starting_after(self._clock.now(), filters)
+
+    def _get(self, event_id: int) -> Event:
+        """The event with this id; EVENT_NOT_FOUND (404) when there is none."""
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        return event
 
     def _check_start(self, data: EventDetails) -> None:
         """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""

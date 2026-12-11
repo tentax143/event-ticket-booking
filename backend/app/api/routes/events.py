@@ -5,10 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep, SessionDep
+from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
-from app.services.errors import EventNotFoundError
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -45,11 +44,7 @@ def update_event(
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: EventId, session: SessionDep, _admin: AdminDep) -> Response:
-    """DEL-01: remove an event."""
-    event = session.get(Event, event_id)
-    if event is None:
-        raise EventNotFoundError()
-    session.delete(event)
-    session.commit()
+def delete_event(event_id: EventId, events: EventServiceDep, _admin: AdminDep) -> Response:
+    """DEL-01: an admin removes an event."""
+    events.delete(event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
