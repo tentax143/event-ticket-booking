@@ -20,7 +20,7 @@ export function parseTickets(text: string, seatsAvailable: number): number | nul
   return tickets >= 1 && tickets <= seatsAvailable ? tickets : null
 }
 
-/** UI-06: whether a booking shows a Cancel button at `now`. */
-export function canCancel(_booking: Booking, _now: Date): boolean {
-  throw new Error('not implemented')
+/** UI-06: whether a booking shows a Cancel button: it is confirmed and its event has not started. */
+export function canCancel(booking: Booking, now: Date): boolean {
+  return booking.status === 'confirmed' && !hasStarted(booking.event.starts_at, now)
 }
