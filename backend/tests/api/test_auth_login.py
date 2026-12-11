@@ -49,3 +49,15 @@ def test_login_with_bad_credentials_is_rejected_without_revealing_which_part_was
         "code": "INVALID_CREDENTIALS",
         "detail": "Incorrect email or password.",
     }
+
+
+def test_login_email_is_trimmed_and_lower_cased_like_at_registration(client: TestClient) -> None:
+    """AUTH-06: the email typed at login is normalised the same way as at registration."""
+    register(client, {**ALICE, "email": "Alice@Example.com"})
+
+    response = client.post(
+        LOGIN_URL, json={"email": "  ALICE@example.COM ", "password": ALICE["password"]}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["user"]["email"] == "alice@example.com"
