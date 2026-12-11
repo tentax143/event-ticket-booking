@@ -62,3 +62,9 @@ def user_rows(app: FastAPI) -> list[tuple[str, str, str]]:
                 text("SELECT email, role, password_hash FROM users ORDER BY id")
             )
         ]
+
+
+def event_count(app: FastAPI) -> int:
+    """Number of rows in the events table, read straight from the database."""
+    with app.state.session_factory() as session:
+        return session.execute(text("SELECT COUNT(*) FROM events")).scalar_one()
