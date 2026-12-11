@@ -85,6 +85,15 @@ class EventNotFoundError(NotFoundError):
         super().__init__("No event has this id.")
 
 
+class BookingNotFoundError(NotFoundError):
+    """CAN-05: no booking has this id."""
+
+    code = "BOOKING_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("No booking has this id.")
+
+
 class ConflictError(DomainError):
     """The request is valid but conflicts with the current state of a resource."""
 
