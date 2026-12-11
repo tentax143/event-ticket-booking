@@ -2,10 +2,11 @@
 
 from collections.abc import Callable
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, auth_header, list_events
+from tests.support import EVENTS_URL, auth_header, event_rows, list_events
 
 # Every editable field, each different from VALID_EVENT's. starts_at is 13:00 UTC.
 UPDATE = {
@@ -66,3 +67,18 @@ def test_updating_an_unknown_event_answers_404(client: TestClient, admin_token: 
 
     assert response.status_code == 404
     assert response.json() == {"code": "EVENT_NOT_FOUND", "detail": "No event has this id."}
+
+
+def test_taking_another_events_code_answers_409_and_changes_nothing(
+    app: FastAPI, client: TestClient, admin_token: str, make_event: Callable[..., dict]
+) -> None:
+    """UPD-02: codes stay unique, compared case-insensitively."""
+    make_event(code="ROCK-1")
+    other = make_event(code="JAZZ-1")
+    before = event_rows(app)
+
+    response = put_event(client, admin_token, other["id"], code="rock-1")
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "EVENT_CODE_TAKEN"
+    assert event_rows(app) == before
