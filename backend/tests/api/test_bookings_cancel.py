@@ -133,3 +133,35 @@ def test_a_booking_cannot_be_cancelled_once_the_event_has_started(
     assert response.json()["code"] == "EVENT_ALREADY_STARTED"
     assert stored_bookings(app) == before
     assert seats_available(app, event["id"]) == 7
+
+
+def test_cancelling_an_unknown_booking_answers_404(client: TestClient, user_token: str) -> None:
+    """CAN-05: no booking has this id."""
+    response = cancel(client, user_token, 999)
+
+    assert response.status_code == 404
+    assert response.json() == {"code": "BOOKING_NOT_FOUND", "detail": "No booking has this id."}
+
+
+def test_cancelling_without_a_token_answers_401(
+    app: FastAPI, client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """CAN-05: cancelling needs a logged-in user; nothing changes."""
+    event = make_event(seats_available=10)
+    booking = book_tickets(client, user_token, event["id"], tickets=3)
+
+    response = client.post(f"/api/bookings/{booking['id']}/cancel")
+
+    assert (response.status_code, response.json()["code"]) == (401, "NOT_AUTHENTICATED")
+    assert seats_available(app, event["id"]) == 7
+
+
+@pytest.mark.parametrize("booking_id", ["0", "-1", "2147483648", str(2**63), "abc"])
+def test_a_booking_id_outside_the_range_answers_400(
+    client: TestClient, user_token: str, booking_id: str
+) -> None:
+    """PLAN §3.0 path ids: 1 to 2 147 483 647; anything else is a 400 naming booking_id."""
+    response = client.post(f"/api/bookings/{booking_id}/cancel", headers=auth_header(user_token))
+
+    assert response.status_code == 400, response.text
+    assert "booking_id" in [error["field"] for error in response.json()["errors"]]
