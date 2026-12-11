@@ -40,9 +40,16 @@ def _handle_validation_error(_request: Request, exc: RequestValidationError) -> 
 
 
 def _handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
-    """A refused business rule becomes its mapped status with the error's code and message."""
+    """A refused business rule becomes its mapped status with the error's code and message.
+
+    Every 401 carries ``WWW-Authenticate: Bearer`` (AUTH-09), as HTTP requires for that status.
+    """
+    status_code = _status_for(exc)
+    headers = (
+        {"WWW-Authenticate": "Bearer"} if status_code == status.HTTP_401_UNAUTHORIZED else None
+    )
     return JSONResponse(
-        status_code=_status_for(exc), content={"code": exc.code, "detail": exc.message}
+        status_code=status_code, content={"code": exc.code, "detail": exc.message}, headers=headers
     )
 
 

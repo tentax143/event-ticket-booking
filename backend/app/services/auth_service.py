@@ -9,7 +9,7 @@ from app.core.config import Settings
 from app.core.security import hash_password, verify_password
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
-from app.services.errors import EmailTakenError, InvalidCredentialsError
+from app.services.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
 
 
 class AuthService:
@@ -53,6 +53,12 @@ class AuthService:
         return token, user
 
     def user_for_token(self, token: str) -> User:
-        """AUTH-12: the user an access token was issued to."""
-        claims = jwt.decode(token, self._settings.jwt_secret, algorithms=["HS256"])
+        """AUTH-12: the user an access token was issued to.
+
+        AUTH-09: a malformed, wrongly-signed or expired token raises NotAuthenticatedError.
+        """
+        try:
+            claims = jwt.decode(token, self._settings.jwt_secret, algorithms=["HS256"])
+        except jwt.InvalidTokenError as exc:
+            raise NotAuthenticatedError() from exc
         return self._users.get_by_id(int(claims["sub"]))

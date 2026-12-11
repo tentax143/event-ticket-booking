@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.errors import NotAuthenticatedError
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -31,14 +32,18 @@ def get_auth_service(request: Request, session: SessionDep) -> AuthService:
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
-_bearer = HTTPBearer()
+# auto_error=False: a missing header raises our own error, so every authentication failure
+# gets the same envelope (PLAN §5.5) instead of FastAPI's built-in {"detail": ...} body.
+_bearer = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     auth_service: AuthServiceDep,
 ) -> User:
-    """The user identified by the request's bearer token."""
+    """The user identified by the request's bearer token (AUTH-09: 401 if there is none)."""
+    if credentials is None:
+        raise NotAuthenticatedError()
     return auth_service.user_for_token(credentials.credentials)
 
 

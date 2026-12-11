@@ -28,6 +28,15 @@ class InvalidCredentialsError(AuthenticationError):
         super().__init__("Incorrect email or password.")
 
 
+class NotAuthenticatedError(AuthenticationError):
+    """AUTH-09: the bearer token is missing, malformed, wrongly signed or expired."""
+
+    code = "NOT_AUTHENTICATED"
+
+    def __init__(self) -> None:
+        super().__init__("Missing or invalid access token.")
+
+
 class ConflictError(DomainError):
     """The request is valid but conflicts with the current state of a resource."""
 
