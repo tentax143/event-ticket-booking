@@ -18,6 +18,7 @@ from pydantic_core import PydanticCustomError
 
 from app.core.limits import MAX_PRICE_PAISE, MAX_SEATS
 from app.models import Category
+from app.schemas.text import NoNul
 
 # EVT-02: 3-20 ASCII letters, digits or hyphens, not starting with a hyphen. The format is checked
 # on the trimmed input *before* upper-casing ("ß-rock".upper() would become "SS-ROCK"), then the
@@ -30,7 +31,9 @@ EventCode = Annotated[
 
 
 # EVT-03: 1 to 200 characters once surrounding spaces are trimmed.
-EventText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+EventText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), NoNul
+]
 
 
 def to_utc(moment: datetime) -> datetime:
@@ -84,7 +87,7 @@ class EventResponse(BaseModel):
 
 
 # Search text is trimmed (SRCH-01); a value that is only spaces never gets here (SRCH-06).
-SearchText = Annotated[str, StringConstraints(strip_whitespace=True)]
+SearchText = Annotated[str, StringConstraints(strip_whitespace=True), NoNul]
 
 
 # Price filters share the create bound (PLAN §3.0). Lax, unlike PricePaise: query values are text.

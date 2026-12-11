@@ -9,6 +9,7 @@ from app.core.config import Settings
 from app.core.security import InvalidTokenError, create_access_token, read_access_token
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
+from app.schemas.text import NUL
 from app.services.errors import EmailTakenError, InvalidCredentialsError, NotAuthenticatedError
 
 
@@ -44,7 +45,9 @@ class AuthService:
         AUTH-07: an unknown email and a wrong password raise the same error, so the response
         never reveals which emails are registered.
         """
-        user = self._users.get_by_email(email)
+        # Registration refuses NUL, so no account has such an email; PostgreSQL could not even
+        # compare it (PLAN §3.0), so it is answered without a lookup.
+        user = None if NUL in email else self._users.get_by_email(email)
         if user is None or not self._hasher.verify(password, user.password_hash):
             raise InvalidCredentialsError()
         token = create_access_token(

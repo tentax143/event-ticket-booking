@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
+from app.schemas.text import NoNul
+
 
 def normalise_email(email: str) -> str:
     """AUTH-02/AUTH-06: one account per address, whatever its letter case or surrounding spaces.
@@ -15,7 +17,9 @@ def normalise_email(email: str) -> str:
 
 
 # AUTH-03: a non-blank name of at most 100 characters (surrounding spaces are trimmed).
-PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+PersonName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), NoNul
+]
 # AUTH-03: passwords are kept exactly as typed (spaces included), 8 to 128 characters.
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 
