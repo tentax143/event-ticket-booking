@@ -128,3 +128,24 @@ def test_the_price_range_includes_both_bounds(
         make_event(code=f"P{price // 1000}-1", ticket_price_paise=price)
 
     assert codes(search(client, user_token, query)) == expected
+
+
+def test_filters_combine_with_and(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """SRCH-06: an event must satisfy every filter given."""
+    make_event(code="ROCK-1", name="Rock Night", category="concert")
+    make_event(code="ROCK-2", name="Rock Cup", category="sports")
+    make_event(code="CUP-1", name="Cup Final", category="sports")
+
+    assert codes(search(client, user_token, "name=rock&category=sports")) == ["ROCK-2"]
+
+
+def test_blank_filter_values_are_ignored(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """SRCH-06: an empty or all-spaces value means "no filter", for every parameter."""
+    everything = [make_event(code="ROCK-1"), make_event(code="JAZZ-1")]
+    blank = "name=&venue=%20%20&category=&date_from=&date_to=%20&price_min=&price_max=%20"
+
+    assert search(client, user_token, blank) == everything
