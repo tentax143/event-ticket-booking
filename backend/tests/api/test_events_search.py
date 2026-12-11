@@ -254,3 +254,26 @@ def test_a_price_filter_at_the_maximum_price_is_accepted(
 ) -> None:
     """PLAN §3.0: the bound itself is allowed."""
     search(client, user_token, f"{parameter}=10000000")
+
+
+# Moments that exist in their own offset but fall outside year 1..9999 once converted to UTC.
+OUT_OF_UTC_RANGE = [
+    pytest.param("0001-01-01T00:00:00%2B05:30", id="before-year-1-utc"),
+    pytest.param("9999-12-31T23:59:59-05:00", id="after-year-9999-utc"),
+]
+
+
+@pytest.mark.parametrize("parameter", ["date_from", "date_to"])
+@pytest.mark.parametrize("value", OUT_OF_UTC_RANGE)
+def test_a_date_filter_outside_the_utc_range_answers_400(
+    client: TestClient, user_token: str, parameter: str, value: str
+) -> None:
+    """PLAN §3.0: never a 500, even for a date UTC cannot represent."""
+    assert_bad_search(client, user_token, f"{parameter}={value}", parameter)
+
+
+def test_the_extreme_utc_dates_are_valid_filters(client: TestClient, user_token: str) -> None:
+    """Only dates UTC cannot hold are refused: year 1 and year 9999 in UTC are fine."""
+    query = "date_from=0001-01-01T00:00:00Z&date_to=9999-12-31T23:59:59Z"
+
+    assert search(client, user_token, query) == []

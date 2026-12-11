@@ -285,3 +285,11 @@ def test_zero_and_the_maximum_are_accepted(
 
     assert response.status_code == 201
     assert response.json()[field] == value
+
+
+@pytest.mark.parametrize("starts_at", ["0001-01-01T00:00:00+05:30", "9999-12-31T23:59:59-05:00"])
+def test_a_start_time_outside_the_utc_range_is_rejected(
+    app: FastAPI, client: TestClient, admin_token: str, starts_at: str
+) -> None:
+    """PLAN §3.0: a start that UTC cannot represent is a 400, never a 500."""
+    assert_rejected(app, post_event(client, admin_token, starts_at=starts_at), "starts_at")
