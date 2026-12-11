@@ -1,5 +1,8 @@
 """Persistence for events. Queries only; business rules live in the services."""
 
+from collections.abc import Sequence
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,6 +18,10 @@ class EventRepository:
     def get_by_code(self, code: str) -> Event | None:
         """The event with this (already upper-cased) code, if any."""
         return self._session.scalar(select(Event).where(Event.code == code))
+
+    def list_starting_after(self, moment: datetime) -> Sequence[Event]:
+        """Events whose start is strictly after ``moment``."""
+        return self._session.scalars(select(Event).where(Event.starts_at > moment)).all()
 
     def add(self, event: Event) -> Event:
         """Stage a new event and flush so it gets its id."""

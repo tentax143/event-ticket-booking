@@ -1,5 +1,7 @@
 """Event endpoints."""
 
+from collections.abc import Sequence
+
 from fastapi import APIRouter, status
 
 from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep
@@ -16,6 +18,6 @@ def create_event(payload: EventCreate, events: EventServiceDep, _admin: AdminDep
 
 
 @router.get("", response_model=list[EventResponse])
-def list_events(_user: CurrentUserDep) -> list[Event]:
+def list_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Event]:
     """LIST-01/05: any logged-in user (admins too, ROLE-04) lists upcoming events."""
-    return []
+    return events.list_upcoming()

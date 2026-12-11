@@ -1,5 +1,7 @@
 """Event use cases. Owns the transaction of each one."""
 
+from collections.abc import Sequence
+
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
@@ -30,6 +32,10 @@ class EventService:
         event = self._events.add(Event(**data.model_dump()))
         self._session.commit()
         return event
+
+    def list_upcoming(self) -> Sequence[Event]:
+        """LIST-02: events that have not started, so ``now < starts_at`` (PLAN §3.0)."""
+        return self._events.list_starting_after(self._clock.now())
 
     def _check_start(self, data: EventCreate) -> None:
         """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""
