@@ -309,7 +309,7 @@ The backend is a RESTful **FastAPI** service on a real database (SQLite locally,
 | Routing | React Router |
 | Data | Typed `fetch` client with small hooks; `AuthContext`; token in `localStorage` |
 | Tests | **Vitest + React Testing Library** + user-event + MSW (mocks the API at the network level) |
-| Quality | ESLint, Prettier, `tsc --noEmit` |
+| Quality | oxlint (the Vite template's linter, warnings as errors), Prettier, `tsc -b`. ESLint was the original choice, but the template now ships TypeScript 7 and typescript-eslint supports only TypeScript < 6.1. |
 
 ### Delivery
 - **CI (GitHub Actions)** from Slice 0. A PostgreSQL service job is added in Slice 4.
