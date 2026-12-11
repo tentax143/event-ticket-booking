@@ -1,10 +1,11 @@
 """My bookings: GET /api/bookings/me (PLAN §3.9, MY)."""
 
 from collections.abc import Callable
+from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.support import EVENTS_URL, auth_header, login, register
+from tests.support import EVENTS_URL, FixedClock, auth_header, login, register
 
 MY_BOOKINGS_URL = "/api/bookings/me"
 
@@ -54,3 +55,31 @@ def test_each_user_sees_only_their_own_bookings(
     assert my_bookings(client, bob_token) == [bobs]
     assert bobs["total_price_paise"] == 7_500
     assert set(bobs["event"]) == {"id", "code", "name", "venue", "category", "starts_at"}
+
+
+def test_bookings_are_newest_first_by_booking_time_not_id(
+    client: TestClient,
+    user_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+) -> None:
+    """MY-02 (a): A booked at T+1min, then B at T; A is newer, so first, despite B's higher id."""
+    event = make_event()
+    clock.advance(timedelta(minutes=1))
+    a = book(client, user_token, event["id"])
+    clock.advance(timedelta(minutes=-1))
+    b = book(client, user_token, event["id"])
+
+    assert b["id"] > a["id"]
+    assert my_bookings(client, user_token) == [a, b]
+
+
+def test_bookings_made_at_the_same_instant_put_the_higher_id_first(
+    client: TestClient, user_token: str, make_event: Callable[..., dict]
+) -> None:
+    """MY-02 (b): with equal booked_at, the later booking (higher id) comes first."""
+    event = make_event()
+    first = book(client, user_token, event["id"])
+    second = book(client, user_token, event["id"])
+
+    assert my_bookings(client, user_token) == [second, first]
