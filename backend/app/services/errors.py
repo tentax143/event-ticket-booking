@@ -63,6 +63,15 @@ class EmailTakenError(ConflictError):
         super().__init__("An account with this email already exists.")
 
 
+class EventCodeTakenError(ConflictError):
+    """EVT-02: another event already uses this code (compared case-insensitively)."""
+
+    code = "EVENT_CODE_TAKEN"
+
+    def __init__(self) -> None:
+        super().__init__("Another event already uses this code.")
+
+
 class EmailBelongsToUserError(ConflictError):
     """ROLE-03: the admin email belongs to a normal user, who is never promoted."""
 

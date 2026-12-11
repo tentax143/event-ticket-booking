@@ -1,14 +1,16 @@
 """Request and response bodies for the event endpoints."""
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 
 class EventCreate(BaseModel):
     """Body of POST /api/events."""
 
-    code: str
+    # EVT-02: codes are case-insensitive, so they are stored and compared upper-cased.
+    code: Annotated[str, AfterValidator(str.upper)]
     name: str
     venue: str
     category: str
