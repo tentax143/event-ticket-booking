@@ -7,7 +7,16 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from tests.support import EVENTS_URL, FixedClock, auth_header, event_count, iso, list_events
+from tests.support import (
+    EVENTS_URL,
+    FixedClock,
+    auth_header,
+    booking_count,
+    event_count,
+    event_rows,
+    iso,
+    list_events,
+)
 
 
 def delete_event(client: TestClient, token: str, event_id: int) -> Response:
@@ -73,3 +82,26 @@ def test_a_started_event_without_bookings_can_still_be_deleted(
 
     assert response.status_code == 204
     assert event_count(app) == 0
+
+
+def test_an_event_with_a_confirmed_booking_cannot_be_deleted(
+    app: FastAPI,
+    client: TestClient,
+    admin_token: str,
+    user_token: str,
+    make_event: Callable[..., dict],
+) -> None:
+    """DEL-02 (confirmed): 409 EVENT_HAS_BOOKINGS, and the event and booking are both kept."""
+    event = make_event()
+    booked = client.post(
+        f"{EVENTS_URL}/{event['id']}/book", json={"tickets": 1}, headers=auth_header(user_token)
+    )
+    assert booked.status_code == 201
+    before = event_rows(app)
+
+    response = delete_event(client, admin_token, event["id"])
+
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "EVENT_HAS_BOOKINGS"
+    assert event_rows(app) == before
+    assert booking_count(app) == 1
