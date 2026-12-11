@@ -6,8 +6,8 @@ import { Button } from '../../components/Button'
 import { Loading } from '../../components/Loading'
 import { Notice } from '../../components/Notice'
 import { EmptyState, ErrorState } from '../../components/States'
-import { EMPTY_EVENT_FORM, type EventPayload } from '../../lib/eventForm'
-import { AdminEventRow } from './AdminEventRow'
+import { EMPTY_EVENT_FORM, eventToForm, type EventPayload } from '../../lib/eventForm'
+import { AdminEventRow, type AdminAction } from './AdminEventRow'
 import { EventFormDialog } from './EventFormDialog'
 
 /** The list order of the API (LIST-03): soonest first, then by id. */
@@ -19,12 +19,19 @@ export default function AdminPage() {
   const { api } = useAuth()
   const { state, reload, update } = useFetch<Event[]>('/api/events')
   const [creating, setCreating] = useState(false)
+  const [action, setAction] = useState<{ kind: AdminAction; event: Event } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   function created(event: Event) {
     setCreating(false)
     update((events) => [...events, event].sort(byStart))
     setNotice(`Created ${event.name}.`)
+  }
+
+  function saved(event: Event) {
+    setAction(null)
+    update((events) => events.map((each) => (each.id === event.id ? event : each)).sort(byStart))
+    setNotice(`Saved ${event.name}.`)
   }
 
   return (
@@ -42,7 +49,11 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-3">
             {state.data.map((event) => (
-              <AdminEventRow key={event.id} event={event} onAction={() => {}} />
+              <AdminEventRow
+                key={event.id}
+                event={event}
+                onAction={(kind, target) => setAction({ kind, event: target })}
+              />
             ))}
           </div>
         ))}
@@ -55,6 +66,17 @@ export default function AdminPage() {
           save={(payload: EventPayload) => api.request<Event>('POST', '/api/events', payload)}
           onSaved={created}
           onClose={() => setCreating(false)}
+        />
+      )}
+      {action?.kind === 'edit' && (
+        <EventFormDialog
+          title={`Edit ${action.event.name}`}
+          submitLabel="Save changes"
+          initial={eventToForm(action.event)}
+          withSeats={false}
+          save={(payload) => api.request<Event>('PUT', `/api/events/${action.event.id}`, payload)}
+          onSaved={saved}
+          onClose={() => setAction(null)}
         />
       )}
     </div>

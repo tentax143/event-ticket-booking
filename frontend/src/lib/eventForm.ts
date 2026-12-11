@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category } from '../api/types'
+import { CATEGORIES, type Category, type Event } from '../api/types'
 import { rupeesToPaise } from './money'
 
 /** The admin event form as typed: everything is text until it is validated. */
@@ -123,5 +123,22 @@ export function validateEvent(
       ticket_price_paise: price!,
       ...(withSeats && { seats_available: seats! }),
     },
+  }
+}
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** UI-07: an event as edit-form values: its start in local time, its price in rupees. */
+export function eventToForm(event: Event): EventFormValues {
+  const start = new Date(event.starts_at)
+  const paise = event.ticket_price_paise
+  return {
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    startsAt: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}T${pad(start.getHours())}:${pad(start.getMinutes())}`,
+    price: `${Math.floor(paise / 100)}${paise % 100 ? `.${pad(paise % 100)}` : ''}`,
+    seats: String(event.seats_available),
   }
 }
