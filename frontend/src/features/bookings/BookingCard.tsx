@@ -11,7 +11,13 @@ const statusStyles = {
 } as const
 
 /** UI-06: one of the user's bookings: its event, tickets, total and status. */
-export function BookingCard({ booking }: { booking: Booking }) {
+export function BookingCard({
+  booking,
+  onCancel,
+}: {
+  booking: Booking
+  onCancel: (booking: Booking) => void
+}) {
   const titleId = useId()
   const now = useNow()
   return (
@@ -38,7 +44,11 @@ export function BookingCard({ booking }: { booking: Booking }) {
         >
           {booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}
         </span>
-        {canCancel(booking, now) && <Button variant="secondary">Cancel</Button>}
+        {canCancel(booking, now) && (
+          <Button variant="secondary" onClick={() => onCancel(booking)}>
+            Cancel
+          </Button>
+        )}
       </div>
     </article>
   )
