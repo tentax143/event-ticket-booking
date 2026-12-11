@@ -1,0 +1,40 @@
+"""Event use cases. Owns the transaction of each one."""
+
+from sqlalchemy.orm import Session
+
+from app.core.clock import Clock
+from app.core.limits import MAX_YEARS_AHEAD, latest_event_start
+from app.models import Event
+from app.repositories.event_repository import EventRepository
+from app.schemas.event import EventCreate
+from app.services.errors import EventCodeTakenError, InvalidInputError
+
+
+class EventService:
+    """Creating events (and, from later slices, listing, searching, updating and deleting them)."""
+
+    def __init__(self, session: Session, events: EventRepository, clock: Clock) -> None:
+        self._session = session
+        self._events = events
+        self._clock = clock
+
+    def create(self, data: EventCreate) -> Event:
+        """EVT-01: store a new event.
+
+        The input checks against the clock (EVT-03) run before the database lookup for the code
+        (EVT-02), so an invalid request is a 400 whatever is stored (PLAN §3.0 precedence).
+        """
+        self._check_start(data)
+        if self._events.get_by_code(data.code) is not None:
+            raise EventCodeTakenError()
+        event = self._events.add(Event(**data.model_dump()))
+        self._session.commit()
+        return event
+
+    def _check_start(self, data: EventCreate) -> None:
+        """EVT-03: the start is after "now" and at most MAX_YEARS_AHEAD years ahead."""
+        now = self._clock.now()
+        if data.starts_at <= now:
+            raise InvalidInputError("starts_at", "Must be after the current time.")
+        if data.starts_at > latest_event_start(now):
+            raise InvalidInputError("starts_at", f"Must be at most {MAX_YEARS_AHEAD} years ahead.")

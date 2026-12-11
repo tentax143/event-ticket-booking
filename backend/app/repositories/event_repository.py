@@ -1,0 +1,23 @@
+"""Persistence for events. Queries only; business rules live in the services."""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Event
+
+
+class EventRepository:
+    """Reads and writes ``Event`` rows within the caller's session (the caller commits)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_code(self, code: str) -> Event | None:
+        """The event with this (already upper-cased) code, if any."""
+        return self._session.scalar(select(Event).where(Event.code == code))
+
+    def add(self, event: Event) -> Event:
+        """Stage a new event and flush so it gets its id."""
+        self._session.add(event)
+        self._session.flush()
+        return event
