@@ -8,26 +8,25 @@ export type FetchState<T> =
 /** GETs `path` with the session's client whenever the path changes, or on reload(). */
 export function useFetch<T>(path: string) {
   const { api } = useAuth()
-  const [state, setState] = useState<FetchState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  // Each reply is kept with the request it answers, so a new path or a reload shows as loading
+  // until its own reply arrives, instead of showing the previous data.
+  const key = `${attempt}:${path}`
+  const [result, setResult] = useState<{ key: string; state: FetchState<T> } | null>(null)
 
   useEffect(() => {
     let current = true
+    const settle = (state: FetchState<T>) => current && setResult({ key, state })
     api
       .request<T>('GET', path)
-      .then((data) => current && setState({ status: 'ready', data }))
-      .catch(
-        (error: unknown) => current && setState({ status: 'error', message: messageOf(error) }),
-      )
+      .then((data) => settle({ status: 'ready', data }))
+      .catch((error: unknown) => settle({ status: 'error', message: messageOf(error) }))
     return () => {
       current = false
     }
-  }, [api, path, attempt])
+  }, [api, path, key])
 
-  const reload = useCallback(() => {
-    setState({ status: 'loading' })
-    setAttempt((count) => count + 1)
-  }, [])
-
+  const reload = useCallback(() => setAttempt((count) => count + 1), [])
+  const state: FetchState<T> = result?.key === key ? result.state : { status: 'loading' }
   return { state, reload }
 }
