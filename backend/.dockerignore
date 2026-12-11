@@ -1,0 +1,16 @@
+# Only what the image needs: pyproject.toml, alembic.ini, alembic/, app/ and the entrypoint.
+.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+tests/
+*.db
+*.db-*
+.env
+.env.*
