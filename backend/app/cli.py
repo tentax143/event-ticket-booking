@@ -7,18 +7,23 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from typing import Annotated
+
+from pydantic import AfterValidator
 
 from app.core.config import DatabaseSettings
 from app.core.security import hash_password
 from app.db.session import create_db_engine, create_session_factory
 from app.models import Role, User
 from app.repositories.user_repository import UserRepository
+from app.schemas.auth import normalise_email
 
 
 class AdminSettings(DatabaseSettings):
     """What ``create-admin`` reads. It needs no JWT secret, so it can run before the API starts."""
 
-    admin_email: str
+    # Normalised like a registration email, so a case variant still finds the same account.
+    admin_email: Annotated[str, AfterValidator(normalise_email)]
     admin_password: str
     admin_name: str = "Admin"
 
