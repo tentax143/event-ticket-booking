@@ -1,0 +1,18 @@
+import { createContext, useContext } from 'react'
+import type { ApiClient } from '../api/client'
+import type { User } from '../api/types'
+
+export type Auth = {
+  user: User | null
+  api: ApiClient
+  login(email: string, password: string): Promise<void>
+}
+
+export const AuthContext = createContext<Auth | null>(null)
+
+/** The session and the API client that goes with it. */
+export function useAuth(): Auth {
+  const auth = useContext(AuthContext)
+  if (!auth) throw new Error('useAuth must be used inside <AuthProvider>')
+  return auth
+}
