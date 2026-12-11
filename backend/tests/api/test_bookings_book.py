@@ -158,3 +158,32 @@ def test_booking_the_seat_limit_at_once_is_allowed(
     event = make_event(seats_available=100_000)
 
     assert book(client, user_token, event["id"], tickets=100_000).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("seats", "elapsed"),
+    [
+        pytest.param(10, timedelta(hours=1), id="starting-exactly-now"),
+        pytest.param(10, timedelta(hours=2), id="started-an-hour-ago"),
+        pytest.param(0, timedelta(hours=2), id="started-and-sold-out"),
+    ],
+)
+def test_a_started_event_cannot_be_booked(
+    app: FastAPI,
+    client: TestClient,
+    user_token: str,
+    clock: FixedClock,
+    make_event: Callable[..., dict],
+    seats: int,
+    elapsed: timedelta,
+) -> None:
+    """BK-07: 409 EVENT_ALREADY_STARTED from the start time on, even when also sold out."""
+    event = make_event(seats_available=seats, starts_at=iso(clock.now() + timedelta(hours=1)))
+    clock.advance(elapsed)
+
+    response = book(client, user_token, event["id"], tickets=1)
+
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "EVENT_ALREADY_STARTED"
+    assert seats_available(app, event["id"]) == seats
+    assert booking_count(app) == 0
