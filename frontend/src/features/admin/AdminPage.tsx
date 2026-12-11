@@ -9,6 +9,7 @@ import { Loading } from '../../components/Loading'
 import { Notice } from '../../components/Notice'
 import { EmptyState, ErrorState } from '../../components/States'
 import { EMPTY_EVENT_FORM, eventToForm, type EventPayload } from '../../lib/eventForm'
+import { AddSeatsDialog } from './AddSeatsDialog'
 import { AdminEventRow, type AdminAction } from './AdminEventRow'
 import { EventFormDialog } from './EventFormDialog'
 
@@ -34,6 +35,12 @@ export default function AdminPage() {
     setAction(null)
     update((events) => events.map((each) => (each.id === event.id ? event : each)).sort(byStart))
     setNotice(`Saved ${event.name}.`)
+  }
+
+  function seatsAdded(event: Event, seats: number) {
+    setAction(null)
+    update((events) => events.map((each) => (each.id === event.id ? event : each)))
+    setNotice(`Added ${seats} ${seats === 1 ? 'seat' : 'seats'} to ${event.name}.`)
   }
 
   async function remove(event: Event) {
@@ -98,6 +105,9 @@ export default function AdminPage() {
           onSaved={saved}
           onClose={() => setAction(null)}
         />
+      )}
+      {action?.kind === 'seats' && (
+        <AddSeatsDialog event={action.event} onAdded={seatsAdded} onClose={() => setAction(null)} />
       )}
       {action?.kind === 'delete' && (
         <ConfirmDialog
