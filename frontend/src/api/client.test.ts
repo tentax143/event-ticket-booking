@@ -27,4 +27,32 @@ describe('UI-08: the API client', () => {
 
     await expect(createApiClient().request('DELETE', '/api/things/1')).resolves.toBeUndefined()
   })
+
+  test('sends the session token as a bearer token', async () => {
+    let authorization: string | null = null
+    server.use(
+      http.get('/api/auth/me', ({ request }) => {
+        authorization = request.headers.get('Authorization')
+        return HttpResponse.json({ id: 1 })
+      }),
+    )
+
+    await createApiClient({ getToken: () => 'token-123' }).request('GET', '/api/auth/me')
+
+    expect(authorization).toBe('Bearer token-123')
+  })
+
+  test('sends no Authorization header when there is no session', async () => {
+    let authorization: string | null = 'unset'
+    server.use(
+      http.get('/api/auth/me', ({ request }) => {
+        authorization = request.headers.get('Authorization')
+        return HttpResponse.json({ id: 1 })
+      }),
+    )
+
+    await createApiClient({ getToken: () => null }).request('GET', '/api/auth/me')
+
+    expect(authorization).toBeNull()
+  })
 })
