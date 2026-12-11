@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.support import EVENTS_URL, FixedClock, auth_header, iso
+from tests.support import EVENTS_URL, FixedClock, auth_header, iso, list_events
 
 
 def test_listing_events_without_a_token_answers_401(client: TestClient) -> None:
@@ -29,13 +29,6 @@ def test_an_admin_can_list_events_like_any_user(client: TestClient, admin_token:
     response = client.get(EVENTS_URL, headers=auth_header(admin_token))
 
     assert response.status_code == 200
-
-
-def list_events(client: TestClient, token: str) -> list[dict]:
-    """GET /api/events as the holder of ``token``, asserting 200."""
-    response = client.get(EVENTS_URL, headers=auth_header(token))
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 def test_only_events_starting_after_now_are_listed(

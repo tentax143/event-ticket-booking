@@ -103,3 +103,10 @@ def post_event(client: TestClient, token: str, **changes: object) -> Response:
     body = {**VALID_EVENT, **changes}
     body = {field: value for field, value in body.items() if value is not None}
     return client.post(EVENTS_URL, json=body, headers=auth_header(token))
+
+
+def list_events(client: TestClient, token: str) -> list[dict]:
+    """GET /api/events as the holder of ``token``, asserting 200."""
+    response = client.get(EVENTS_URL, headers=auth_header(token))
+    assert response.status_code == 200, response.text
+    return response.json()

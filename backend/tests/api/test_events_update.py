@@ -1,0 +1,60 @@
+"""Update event: PUT /api/events/{id} (PLAN §3.6, UPD)."""
+
+from collections.abc import Callable
+
+from fastapi.testclient import TestClient
+from httpx2 import Response
+
+from tests.support import EVENTS_URL, auth_header, list_events
+
+# Every editable field, each different from VALID_EVENT's. starts_at is 13:00 UTC.
+UPDATE = {
+    "code": "JAZZ-2027",
+    "name": "Jazz Night",
+    "venue": "Blue Hall",
+    "category": "theatre",
+    "starts_at": "2027-04-01T18:30:00+05:30",
+    "ticket_price_paise": 99_900,
+}
+
+
+def put_event(client: TestClient, token: str, event_id: int, **changes: object) -> Response:
+    """PUT UPDATE with ``changes`` applied (a value of None removes the field)."""
+    body = {**UPDATE, **changes}
+    body = {field: value for field, value in body.items() if value is not None}
+    return client.put(f"{EVENTS_URL}/{event_id}", json=body, headers=auth_header(token))
+
+
+def test_an_admin_replaces_the_editable_fields(
+    client: TestClient, admin_token: str, make_event: Callable[..., dict]
+) -> None:
+    """UPD-01: 200 with the updated event, which is stored; seats_available is kept."""
+    event = make_event(seats_available=42)
+    expected = {
+        **UPDATE,
+        "id": event["id"],
+        "starts_at": "2027-04-01T13:00:00Z",
+        "seats_available": 42,
+    }
+
+    response = put_event(client, admin_token, event["id"])
+
+    assert response.status_code == 200
+    assert response.json() == expected
+    assert list_events(client, admin_token) == [expected]
+
+
+def test_seats_cannot_be_set_through_put(
+    client: TestClient, admin_token: str, make_event: Callable[..., dict]
+) -> None:
+    """UPD-01 + PLAN §8.5: the update body has no seats_available, so sending it is a 400.
+
+    Seats change only through bookings, cancellations and add-seats.
+    """
+    event = make_event()
+
+    response = put_event(client, admin_token, event["id"], seats_available=500)
+
+    assert response.status_code == 400
+    assert "seats_available" in [error["field"] for error in response.json()["errors"]]
+    assert list_events(client, admin_token) == [event]
