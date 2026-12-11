@@ -8,13 +8,22 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.services.errors import ConflictError, DomainError
+
 # Pydantic error locations start with where the value came from, e.g. ("body", "email").
 _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
+
+# Which HTTP status each kind of domain error becomes. Subclasses inherit their parent's status,
+# so a new rule only needs a new error class, not a new handler.
+_STATUS_BY_ERROR_KIND: dict[type[DomainError], int] = {
+    ConflictError: status.HTTP_409_CONFLICT,
+}
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     """Install the handlers on ``app``."""
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
+    app.add_exception_handler(DomainError, _handle_domain_error)
 
 
 def _handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -27,6 +36,21 @@ def _handle_validation_error(_request: Request, exc: RequestValidationError) -> 
         status_code=status.HTTP_400_BAD_REQUEST,
         content={"code": "VALIDATION_ERROR", "detail": detail, "errors": errors},
     )
+
+
+def _handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+    """A refused business rule becomes its mapped status with the error's code and message."""
+    return JSONResponse(
+        status_code=_status_for(exc), content={"code": exc.code, "detail": exc.message}
+    )
+
+
+def _status_for(exc: DomainError) -> int:
+    """The status of the closest mapped ancestor of the error's class."""
+    for kind in type(exc).__mro__:
+        if kind in _STATUS_BY_ERROR_KIND:
+            return _STATUS_BY_ERROR_KIND[kind]
+    raise TypeError(f"No HTTP status mapped for {type(exc).__name__}") from exc
 
 
 def _field_name(location: tuple) -> str:
