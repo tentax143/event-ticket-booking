@@ -77,6 +77,10 @@ class EventResponse(BaseModel):
 SearchText = Annotated[str, StringConstraints(strip_whitespace=True)]
 
 
+# Price filters share the create bound (PLAN §3.0). Lax, unlike PricePaise: query values are text.
+PriceFilter = Annotated[int, Field(ge=0, le=MAX_PRICE_PAISE)]
+
+
 class EventSearchParams(BaseModel):
     """Query parameters of GET /api/events/search. Every filter is optional (SRCH-06).
 
@@ -91,8 +95,8 @@ class EventSearchParams(BaseModel):
     category: Category | None = None
     date_from: AwareDatetime | None = None
     date_to: AwareDatetime | None = None
-    price_min: Annotated[int, Field(ge=0)] | None = None
-    price_max: Annotated[int, Field(ge=0)] | None = None
+    price_min: PriceFilter | None = None
+    price_max: PriceFilter | None = None
 
     @field_validator("date_to")
     @classmethod
