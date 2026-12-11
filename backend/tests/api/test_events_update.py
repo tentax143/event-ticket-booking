@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -82,3 +83,16 @@ def test_taking_another_events_code_answers_409_and_changes_nothing(
     assert response.status_code == 409
     assert response.json()["code"] == "EVENT_CODE_TAKEN"
     assert event_rows(app) == before
+
+
+@pytest.mark.parametrize("code", ["ROCK-1", "rock-1", "  Rock-1 "])
+def test_an_event_can_keep_its_own_code(
+    client: TestClient, admin_token: str, make_event: Callable[..., dict], code: str
+) -> None:
+    """UPD-03: saving with its own code, as stored or in another case, is not a conflict."""
+    event = make_event(code="ROCK-1")
+
+    response = put_event(client, admin_token, event["id"], code=code, name="Rock Night II")
+
+    assert response.status_code == 200
+    assert (response.json()["code"], response.json()["name"]) == ("ROCK-1", "Rock Night II")
