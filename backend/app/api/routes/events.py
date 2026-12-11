@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import AdminDep, CurrentUserDep, EventServiceDep, SessionDep
+from app.api.deps import AdminDep, CurrentUserDep, EventId, EventServiceDep, SessionDep
 from app.models import Event
 from app.schemas.event import EventCreate, EventResponse, EventSearchParams, EventUpdate
 from app.services.errors import EventNotFoundError
@@ -38,7 +38,7 @@ def list_events(events: EventServiceDep, _user: CurrentUserDep) -> Sequence[Even
 
 @router.put("/{event_id}", response_model=EventResponse)
 def update_event(
-    event_id: int, payload: EventUpdate, session: SessionDep, _admin: AdminDep
+    event_id: EventId, payload: EventUpdate, session: SessionDep, _admin: AdminDep
 ) -> Event:
     """UPD-01: replace an event's editable fields."""
     event = session.get(Event, event_id)
@@ -51,7 +51,7 @@ def update_event(
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, session: SessionDep, _admin: AdminDep) -> Response:
+def delete_event(event_id: EventId, session: SessionDep, _admin: AdminDep) -> Response:
     """DEL-01: remove an event."""
     event = session.get(Event, event_id)
     if event is None:

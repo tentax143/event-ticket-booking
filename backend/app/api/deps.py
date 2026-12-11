@@ -3,11 +3,12 @@
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Path, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
+from app.core.limits import MAX_ID
 from app.models import Role, User
 from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
@@ -81,3 +82,7 @@ def require_admin(current_user: CurrentUserDep) -> User:
 
 
 AdminDep = Annotated[User, Depends(require_admin)]
+
+
+# A path id the database could hold (PLAN §3.0); anything else is a 400, never a lookup.
+EventId = Annotated[int, Path(ge=1, le=MAX_ID)]
