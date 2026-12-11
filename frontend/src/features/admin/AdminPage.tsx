@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { ApiError } from '../../api/client'
 import type { Event } from '../../api/types'
 import { useFetch } from '../../api/useFetch'
 import { useAuth } from '../../auth/useAuth'
 import { Button } from '../../components/Button'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Loading } from '../../components/Loading'
 import { Notice } from '../../components/Notice'
 import { EmptyState, ErrorState } from '../../components/States'
@@ -32,6 +34,24 @@ export default function AdminPage() {
     setAction(null)
     update((events) => events.map((each) => (each.id === event.id ? event : each)).sort(byStart))
     setNotice(`Saved ${event.name}.`)
+  }
+
+  async function remove(event: Event) {
+    try {
+      await api.request<void>('DELETE', `/api/events/${event.id}`)
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === 'EVENT_HAS_BOOKINGS') {
+        throw new ApiError(
+          caught.status,
+          caught.code,
+          `${event.name} has bookings, so it cannot be deleted: bookings, even cancelled ones, keep their event.`,
+        )
+      }
+      throw caught
+    }
+    setAction(null)
+    update((events) => events.filter((each) => each.id !== event.id))
+    setNotice(`Deleted ${event.name}.`)
   }
 
   return (
@@ -78,6 +98,17 @@ export default function AdminPage() {
           onSaved={saved}
           onClose={() => setAction(null)}
         />
+      )}
+      {action?.kind === 'delete' && (
+        <ConfirmDialog
+          title={`Delete ${action.event.name}?`}
+          confirmLabel="Delete event"
+          cancelLabel="Keep event"
+          onConfirm={() => remove(action.event)}
+          onClose={() => setAction(null)}
+        >
+          This cannot be undone.
+        </ConfirmDialog>
       )}
     </div>
   )
