@@ -12,6 +12,7 @@ from typing import Annotated
 from pwdlib import PasswordHash
 from pydantic import AfterValidator, EmailStr, ValidationError
 
+from app.core.clock import Clock
 from app.core.config import DatabaseSettings
 from app.core.security import default_password_hasher
 from app.db.session import create_db_engine, create_session_factory
@@ -37,16 +38,20 @@ def main(
     argv: Sequence[str] | None = None,
     env_file: str | None = ".env",
     password_hasher: PasswordHash | None = None,
+    clock: Clock | None = None,
 ) -> int:
     """Run the command named in ``argv`` and return the process exit code.
 
-    ``env_file`` is the dotenv file to read besides the environment; tests pass ``None``, and a
-    cheap ``password_hasher``.
+    ``env_file`` is the dotenv file to read besides the environment; tests pass ``None``, a
+    cheap ``password_hasher`` and a fixed ``clock``.
     """
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("create-admin", help="create the admin account from ADMIN_EMAIL")
-    parser.parse_args(argv)
+    commands.add_parser("seed-demo", help="add demo events (safe to re-run)")
+    arguments = parser.parse_args(argv)
+    if arguments.command == "seed-demo":
+        raise NotImplementedError
     try:
         settings = AdminSettings(_env_file=env_file)
     except ValidationError as exc:
