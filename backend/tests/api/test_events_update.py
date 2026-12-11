@@ -58,3 +58,11 @@ def test_seats_cannot_be_set_through_put(
     assert response.status_code == 400
     assert "seats_available" in [error["field"] for error in response.json()["errors"]]
     assert list_events(client, admin_token) == [event]
+
+
+def test_updating_an_unknown_event_answers_404(client: TestClient, admin_token: str) -> None:
+    """UPD-05: no event has this id."""
+    response = put_event(client, admin_token, 999)
+
+    assert response.status_code == 404
+    assert response.json() == {"code": "EVENT_NOT_FOUND", "detail": "No event has this id."}
