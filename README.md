@@ -11,7 +11,10 @@ It was built test-first for the Incubyte "TDD Kata: Event Ticket Booking System"
   and view or cancel their bookings.
 - **Admins** create, edit and delete events and add seats.
 
-**Live app:** [https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org)
+**Live app:** [https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org). To try it
+without registering, log in as `reviewer-user@example.com` / `ReviewUser-2026` (a user with a
+booking) or `reviewer-admin@example.com` / `ReviewAdmin-2026` (an admin). The demo data resets every
+hour; see [Accounts and demo data](#accounts-and-demo-data).
 
 The scope, every business rule as a numbered acceptance criterion (for example `BK-03`), the
 architecture and the process are in **[PLAN.md](PLAN.md)**. Test docstrings and commit messages
@@ -338,9 +341,22 @@ So a typical local demo is: create the admin, run `seed-demo`, register a user, 
 and book something, then log in as the admin to see the admin screens. To try the
 `EVENT_HAS_BOOKINGS` refusal, delete the event the user booked.
 
-**Live app ([https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org)):** anyone can
-register a normal user. The admin there is created from the server's env file, so its password is
-not published in this public README.
+**Live app ([https://tentax-tickets.duckdns.org](https://tentax-tickets.duckdns.org)):** two demo
+logins are published for reviewers:
+
+| Login | Password | Role |
+|---|---|---|
+| `reviewer-user@example.com` | `ReviewUser-2026` | user, with a confirmed booking for *Hamlet* (so deleting that event shows the `EVENT_HAS_BOOKINGS` refusal) |
+| `reviewer-admin@example.com` | `ReviewAdmin-2026` | admin |
+
+Anyone can also register their own user (please use a throwaway email). The real admin is created
+from the server's env file, and its password is not published.
+
+The demo data resets every hour. A cron job on the server (not part of this repository) compares
+the database with a saved baseline and logs what changed. If something changed, it restores the six
+demo events and the demo booking, removes other events and bookings, and keeps registered accounts.
+It waits while the site was used in the last 15 minutes, so a session is not reset mid-test. Once a
+day it also moves the event dates forward, so the demo events stay upcoming.
 
 ## Running the tests
 
@@ -504,7 +520,8 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
   by me before it was sent), a manual end-to-end smoke test in the browser, and the server-side
   deployment work: the app server's nginx site, the Let's Encrypt certificate and its renewal
   hand-off to the institutional reverse proxy, the production env file with secrets generated on
-  the server, and registering the self-hosted runner. It did not write application code.
+  the server, registering the self-hosted runner, and the live demo's reviewer logins and hourly
+  data reset. It did not write application code.
 
 ### How they were used
 
@@ -545,8 +562,8 @@ The full list, with the reasoning, is [PLAN.md §8](PLAN.md#8-open-questions-and
   results.
 - The separate assistant did the server-side deployment work: the app server's nginx site, the
   Let's Encrypt certificate and its renewal hand-off to the institutional reverse proxy, the
-  production env file with secrets generated on the server, and registering the self-hosted
-  runner. I ran the two setup scripts it prepared on the reverse proxy myself, because they need
+  production env file with secrets generated on the server, registering the self-hosted runner,
+  and the live demo's reviewer logins and hourly data reset. I ran the two setup scripts it prepared on the reverse proxy myself, because they need
   my sudo password there.
 
 ### Reflection
